@@ -7,7 +7,7 @@
             "stack": ["Python", "en_core_web_trf (spaCy)", "fastcoref (biu-nlp)", "gemma3:27b via Ollama", "Claude API", "React", "TypeScript", "Vite"],
             "category": "nlp",
             "subdomain": "private-triage-agent",
-            "link": "/triage",
+            "link": "/triage/",
             "github": "https://github.com/haruval/private-triage-agent",
             "image": false
         },
@@ -24,11 +24,11 @@
         {
             "name": "buko",
             "subtitle": "",
-            "abstract": "On-device RAG powered by Apple Foundation Models in a notebook",
+            "abstract": "Circle a gap in your notes and buko searches your PDFs to fill it in using your handwriting. Retrieval and generation run on device with Apple Foundation Models.",
             "stack": ["Swift", "Apple Foundation Models", "Natural Language", "SwiftUI", "Vision", "PDFKit"],
             "category": "nlp",
             "subdomain": "buko",
-            "link": "/buko",
+            "link": "/buko/",
             "github": "https://github.com/haruval/buko",
             "image": false
         }

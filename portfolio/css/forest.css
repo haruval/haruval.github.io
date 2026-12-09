@@ -1,0 +1,129 @@
+body.home {
+    width: 100%;
+    margin: 0;
+    background: linear-gradient(120deg, #ffede8, #fcd3df 60%, #d8e3bf);
+    --accent: #691636;
+    --paper: #fff1f5;
+    --ink: var(--accent);
+    color: var(--ink);
+}
+.home[data-biome="birch"] { --accent: #32420c; --paper: #fffde2; }
+.home[data-biome="maple"] { --accent: #68220f; --paper: #fff1df; }
+.home[data-biome="pine"] { --accent: #12385a; --paper: #eef9ff; }
+.home[data-biome="willow"] { --accent: #073e36; --paper: #e5fff2; }
+.home[data-biome="cedar"] { --accent: #302554; --paper: #f5efff; }
+.home.evening {
+    --ink: var(--paper);
+}
+#forest-scene, .home::before {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.home::before {
+    z-index: 1;
+}
+.portfolio-masthead {
+    position: relative;
+    z-index: 2;
+    min-height: 100svh;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 70px 12vw 70px 9vw;
+}
+.identity-panel h1 {
+    color: inherit;
+    font-size: clamp(62px, 7.25vw, 134px);
+    letter-spacing: -.04em;
+    line-height: .95;
+}
+.identity-panel p {
+    font-size: clamp(13px, 1.04vw, 18px);
+    font-weight: 600;
+    line-height: 1.85;
+    letter-spacing: .035em;
+    margin: 2.2em 0 0;
+}
+.forest-nav {
+    width: clamp(215px, 21vw, 350px);
+    display: grid;
+    gap: clamp(8px, 1.25vh, 16px);
+}
+.forest-nav a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1.6em;
+    min-height: clamp(45px, 6.1vh, 68px);
+    background: color-mix(in srgb, var(--paper) 94%, transparent);
+    color: var(--accent);
+    font-size: clamp(14px, 1.05vw, 18px);
+    letter-spacing: .1em;
+    transition: background .18s, color .18s;
+}
+.forest-nav a::after { content: '→'; font-size: 1.25em; }
+.forest-nav a[target]::after { content: '↗'; }
+.forest-nav a:hover, .forest-nav a:focus-visible {
+    color: var(--paper);
+    background: var(--accent);
+    text-decoration: none;
+}
+.forest-controls {
+    position: fixed;
+    z-index: 3;
+    color: var(--accent);
+    background: var(--paper);
+    padding: 0 8px;
+    bottom: 5vh;
+    left: 9vw;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 12px;
+}
+.forest-controls[hidden], .paused .pause, #motion:not(.paused) .play { display: none; }
+.forest-controls button { justify-content: center; min-width: 28px; }
+.forest-controls button:hover { color: var(--paper); background: var(--accent); }
+.pause { stroke-width: 3; }
+.play { fill: currentColor; }
+.home::before, .portfolio-masthead { transition: opacity .45s; }
+.immersive::before, .immersive .portfolio-masthead { opacity: 0; }
+.immersive .forest-controls { padding: 0 12px; }
+@media (max-width: 740px) and (orientation: portrait) {
+    .home::before {
+        content: "";
+        background: linear-gradient(#fff2ebf2, #fff2ebc9 28%, #fff2eb0f 61%, #fff2eb33 86%, #fff2ebdd);
+    }
+    .portfolio-masthead {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: clamp(32px, 7svh, 88px);
+        padding: 5svh 9vw 3svh;
+        min-height: 90svh;
+    }
+    .identity-panel h1 { font-size: clamp(54px, 14vw, 84px); }
+    .identity-panel p { margin-top: 1.4em; font-size: clamp(11px, 3.35vw, 15px); }
+    .forest-nav { align-self: flex-end; width: min(65vw, 285px); }
+    .forest-nav a { min-height: clamp(42px, 5.6svh, 54px); }
+    .forest-controls { position: relative; width: fit-content; bottom: auto; margin: 1svh 0 3svh; }
+    .immersive .forest-controls { position: fixed; bottom: 2svh; }
+    .home.evening::before { background: linear-gradient(var(--accent), transparent 65%); }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+    .portfolio-masthead { padding: 15px 7vw 15px 6vw; }
+    .identity-panel h1 { font-size: 9vw; }
+    .identity-panel p { font-size: 1.65vw; margin-top: 1.5em; }
+    .forest-nav { width: 32vw; gap: 5px; }
+    .forest-nav a { min-height: 12svh; font-size: 12px; }
+    .forest-controls { bottom: 2vh; left: 6vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .home::before, .portfolio-masthead, .forest-nav a { transition: none; }
+}
+
+.identity-panel [data-light="true"] { color: var(--paper); }
+.identity-panel [data-light="false"] { color: color-mix(in srgb, var(--accent) 55%, black); }
