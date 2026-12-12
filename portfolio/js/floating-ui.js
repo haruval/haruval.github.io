@@ -26,14 +26,19 @@ const ink = { value: null };
 const resolution = { value: new THREE.Vector2() };
 const titleBounds = { value: new THREE.Vector4(-1, -1, 0, 0) };
 
-function surfaceMaterial(paper) {
+function surfaceMaterial(kind) {
     return new THREE.ShaderMaterial({
-        uniforms: { ink, resolution, titleBounds, paper: { value: paper } },
+        uniforms: {
+            ink, resolution, titleBounds,
+            paper: { value: kind === 'paper' },
+            lettering: { value: kind === 'name' },
+        },
         vertexShader: `
             varying vec2 coords;
             varying vec3 side;
+            uniform bool lettering;
             void main() {
-                coords = uv;
+                coords = lettering ? vec2(.5, .5 + .4 * position.y) : uv;
                 side = normal;
                 gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
             }
@@ -45,9 +50,15 @@ function surfaceMaterial(paper) {
             uniform vec2 resolution;
             uniform vec4 titleBounds;
             uniform bool paper;
+            uniform bool lettering;
             void main() {
                 vec2 distancePx = min(coords, 1. - coords) / max(fwidth(coords), vec2(0.00001));
                 float border = 1. - smoothstep(0.4, 1.4, min(distancePx.x, distancePx.y));
+                // The letters have a curved bevel in place of a box's straight rim.
+                if (lettering) {
+                    float z = abs(side.z);
+                    border = smoothstep(0., .4, z) * (1. - smoothstep(.8, 1., z));
+                }
                 bool front = side.z > 0.5;
                 vec3 blue = vec3(0., 0., 1.);
                 vec3 color;
@@ -63,7 +74,7 @@ function surfaceMaterial(paper) {
                         line *= mix(.14, 1., smoothstep(0., .12, length(outside)));
                     }
                     color = front ? blue : vec3(.02, .04, .55 + .13 * coords.y);
-                    if (abs(side.y) > .5) color = vec3(.21, .27, 1.);
+                    color = mix(color, vec3(.21, .27, 1.), smoothstep(.35, .9, abs(side.y)));
                     color = mix(color, vec3(1.), line * (front ? .96 : .53));
                     color = mix(color, vec3(.58, .83, 1.), border * .72);
                 }
@@ -73,8 +84,8 @@ function surfaceMaterial(paper) {
     });
 }
 
-const blue = surfaceMaterial(false);
-const paper = surfaceMaterial(true);
+const blue = surfaceMaterial('blue');
+const paper = surfaceMaterial('paper');
 const objects = [];
 
 function addObject(anchor, kind, index = 0) {
@@ -94,13 +105,16 @@ function addObject(anchor, kind, index = 0) {
 const prism = addObject(document.querySelector('.forest-viewport, .subpage-forest-header'), home ? 'menu' : 'header');
 const title = home ? addObject(heading, 'name') : prism;
 
-makeLettering(heading, !home).then(mesh => {
+makeLettering(heading, home ? surfaceMaterial('name') : null).then(mesh => {
     title.letters = mesh;
     title.root.add(mesh);
 }).catch(error => console.warn('Using the HTML heading', error));
 
 document.querySelectorAll('.about-copy, .about-image, .about-valorant-images li')
-    .forEach((element, i) => addObject(element, 'card', i));
+    .forEach((element, i) => {
+        const card = addObject(element, 'card', i);
+        card.isBio = element.matches('.about-section.reverse .about-copy');
+    });
 
 const projects = document.querySelector('#projects');
 if (projects) {
@@ -122,17 +136,23 @@ function pose(item, rect, time, dt) {
     const wave = reduced.matches ? 0 : Math.sin(time * 0.94 + index * 1.8);
     const lift = item.lift;
 
+    if (kind === 'menu' || kind === 'name') {
+        // Mirror the two objects so their front faces turn toward each other.
+        const direction = kind === 'name' ? 1 : -1;
+        const yaw = (small ? 0.41 : 0.51) - 0.025 * wave;
+        root.rotation.set(-0.21 + y * 0.08, direction * yaw + x * 0.1, -direction * 0.035, 'ZYX');
+        root.position.set(4 * x, 6 * wave + 4 * lift - 4 * y, lift * 14);
+        item.distance = 3.5 * width;
+    }
+
     if (kind === 'menu') {
         const depth = width * (small ? 0.19 : 0.26);
         item.mesh.scale.set(width, height, depth);
         root.scale.setScalar(small ? 0.93 : 0.87);
-        root.position.set(-depth * 0.24 + 4 * x, 5 + 6 * wave + 4 * lift - 4 * y, lift * 14);
-        root.rotation.set(-0.21 + y * 0.08, (small ? -0.41 : -0.51) + x * 0.1 + 0.025 * wave, 0.035, 'ZYX');
-        item.distance = 3.5 * width;
+        root.position.x -= depth * 0.24;
+        root.position.y += 5;
     } else if (kind === 'name') {
-        root.position.set(5 * x, 3 * wave + lift * 3 - 4 * y, 0);
-        root.rotation.set(-0.21 + 0.1 * y, 0.32 + x * 0.14 + 0.035 * wave, 0.025, 'ZYX');
-        item.distance = width * 4;
+        root.position.x -= width * 0.04;
     } else if (kind === 'header') {
         const depth = Math.min(width * 0.14, 110);
         item.mesh.scale.set(width, height, depth);
@@ -141,10 +161,11 @@ function pose(item, rect, time, dt) {
         item.distance = 3.8 * width;
     } else {
         const sign = index % 2 === 0 ? 1 : -1;
+        const yaw = item.isBio ? -0.27 : sign * 0.16;
         const depth = Math.min(width * 0.1, 62);
         item.mesh.scale.set(width, height, depth);
         root.position.set(3 * x, 3 * wave + 4 * lift, 16 * lift);
-        root.rotation.set(-0.14 + y * 0.06, sign * 0.16 + x * 0.07, sign * 0.012, 'ZYX');
+        root.rotation.set(-0.14 + y * 0.06, yaw + x * 0.07, sign * 0.012, 'ZYX');
         item.distance = Math.max(2400, width * 5);
     }
 
@@ -199,7 +220,7 @@ function renderUI(renderer) {
 
     // Use the forest's own renderer after the walk has drawn. Its alpha
     // channel replaces the rectangular inset on main with a prism silhouette.
-    if (prism.visible) {
+    if (prism.visible || title.visible) {
         if (!ink.value || resolution.value.x !== canvas.width || resolution.value.y !== canvas.height) {
             ink.value?.dispose();
             resolution.value.set(canvas.width, canvas.height);

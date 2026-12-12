@@ -2,7 +2,7 @@ import { ExtrudeGeometry, Mesh, ShapePath, ShaderMaterial } from '/portfolio/ven
 
 // Keep the heading's HTML for layout, selection and screen readers. The
 // outline subset contains just the letters used by these three headings.
-export async function makeLettering(heading, white) {
+export async function makeLettering(heading, nameMaterial) {
     const response = await fetch('/portfolio/fonts/zen-headings.json');
     if (!response.ok) throw new Error('Missing heading outlines');
     const { glyphs, unitsPerEm } = await response.json();
@@ -31,18 +31,17 @@ export async function makeLettering(heading, white) {
     });
 
     const geometry = new ExtrudeGeometry(shapes, {
-        depth: unitsPerEm * 0.24,
+        depth: unitsPerEm * (nameMaterial ? 0.2 : 0.24),
         curveSegments: 6,
         bevelThickness: 6,
-        bevelSize: 4,
+        bevelSize: nameMaterial ? 7 : 4,
         bevelSegments: 2,
     });
     geometry.center();
     geometry.scale(1 / unitsPerEm, 1 / unitsPerEm, 1 / unitsPerEm);
 
-    // Lit cut edges, with the original flat ink color on the front.
-    const material = new ShaderMaterial({
-        uniforms: { white: { value: white } },
+    // The name shares the prism's finish. Subpage titles stay white.
+    const material = nameMaterial ?? new ShaderMaterial({
         vertexShader: `
             varying float light;
             varying float front;
@@ -54,13 +53,11 @@ export async function makeLettering(heading, white) {
             }
         `,
         fragmentShader: `
-            uniform bool white;
             varying float light;
             varying float front;
             void main() {
-                vec3 face = white ? vec3(1.) : vec3(0., 0., 1.);
                 vec3 edge = mix(vec3(0.09, 0.12, 0.71), vec3(0.65, 0.78, 1.), light);
-                gl_FragColor = vec4(mix(edge, face, front), 1.);
+                gl_FragColor = vec4(mix(edge, vec3(1.), front), 1.);
             }
         `,
     });
