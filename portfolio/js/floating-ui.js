@@ -1,10 +1,13 @@
-import { MathUtils, Object3D, Vector2 } from '/portfolio/vendor/three/three.module.js';
-import { createCrane } from './crane.js';
+import * as THREE from '/portfolio/vendor/three/three.module.js';
+import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
+import { makeLettering } from './lettering.js';
 
+const canvas = document.querySelector('.forest-canvas-page');
+const heading = document.querySelector('h1');
+const home = heading.classList.contains('main-name');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const compact = matchMedia('(max-width: 820px), (max-height: 540px)');
-const pointer = new Vector2();
-const target = new Vector2();
+const pointer = new THREE.Vector2();
+const target = new THREE.Vector2();
 
 window.addEventListener('pointermove', event => {
     if (event.pointerType === 'touch') return;
@@ -13,122 +16,224 @@ window.addEventListener('pointermove', event => {
 document.documentElement.addEventListener('pointerleave', () => target.set(0, 0));
 window.addEventListener('blur', () => target.set(0, 0));
 
-// A small CSS 3D renderer. Let the browser compose each object's local
-// matrix with its parent's and the layout offsets. That keeps native links,
-// selection, scrolling and hit testing on the same planes as the artwork.
-const objects = new Map();
-const visibility = new IntersectionObserver(entries => {
-    for (const entry of entries) objects.get(entry.target).visible = entry.isIntersecting;
-}, { rootMargin: '100px' });
+// A box's origin is the center of its front face. Its interactive HTML
+// shares this plane, so browser hit testing follows the projected surface.
+const box = new THREE.BoxGeometry().translate(0, 0, -0.5);
+const camera = new THREE.PerspectiveCamera(45, 1, 10, 20000);
+const flipY = new THREE.Matrix4().makeScale(1, -1, 1);
+const css = new THREE.Matrix4();
+const ink = { value: null };
+const resolution = { value: new THREE.Vector2() };
+const titleBounds = { value: new THREE.Vector4(-1, -1, 0, 0) };
 
-function float(element, pose, trigger) {
-    const object = new Object3D();
-    object.rotation.order = 'ZYX';
-    let lift = 0;
-    object.render = (time, dt, x, y, scale) => {
-        const active = trigger?.matches(':hover, :focus-within');
-        lift = reduced.matches ? 0 : MathUtils.damp(lift, active ? 1 : 0, 12, dt);
-        pose(object, time, x, y, scale, lift);
-        object.updateMatrix();
-        element.style.transform = 'perspective(var(--distance, 1600px)) matrix3d(' +
-            object.matrix.elements.join(',') + ')';
-    };
-    objects.set(element, object);
-    visibility.observe(element);
-}
-
-const menu = document.querySelector('.forest-nav');
-if (menu) {
-    float(menu, (stack, t, x, y, s) => {
-        stack.position.set(9 * x * s, (6 * y + 4 * Math.sin(t * 0.9)) * s, 0);
-        stack.rotation.set((0.26 - y * 0.13) * s, (0.31 + x * 0.19) * s, -0.078 * s);
+function surfaceMaterial(paper) {
+    return new THREE.ShaderMaterial({
+        uniforms: { ink, resolution, titleBounds, paper: { value: paper } },
+        vertexShader: `
+            varying vec2 coords;
+            varying vec3 side;
+            void main() {
+                coords = uv;
+                side = normal;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+            }
+        `,
+        fragmentShader: `
+            varying vec2 coords;
+            varying vec3 side;
+            uniform sampler2D ink;
+            uniform vec2 resolution;
+            uniform vec4 titleBounds;
+            uniform bool paper;
+            void main() {
+                vec2 distancePx = min(coords, 1. - coords) / max(fwidth(coords), vec2(0.00001));
+                float border = 1. - smoothstep(0.4, 1.4, min(distancePx.x, distancePx.y));
+                bool front = side.z > 0.5;
+                vec3 blue = vec3(0., 0., 1.);
+                vec3 color;
+                if (paper) {
+                    color = front ? vec3(1.) : mix(vec3(.62, .69, 1.), vec3(.85, .89, 1.), coords.y);
+                    color = mix(color, blue, border);
+                } else {
+                    // Read the walk in screen coordinates. A branch stays
+                    // continuous even as it crosses a rotating corner.
+                    float line = texture2D(ink, gl_FragCoord.xy / resolution).a;
+                    if (front) {
+                        vec2 outside = max(abs(coords - titleBounds.xy) - titleBounds.zw, vec2(0.));
+                        line *= mix(.14, 1., smoothstep(0., .12, length(outside)));
+                    }
+                    color = front ? blue : vec3(.02, .04, .55 + .13 * coords.y);
+                    if (abs(side.y) > .5) color = vec3(.21, .27, 1.);
+                    color = mix(color, vec3(1.), line * (front ? .96 : .53));
+                    color = mix(color, vec3(.58, .83, 1.), border * .72);
+                }
+                gl_FragColor = vec4(color, 1.);
+            }
+        `,
     });
-    // Leave the anchor at rest within the stack so raising a tile never
-    // moves its original hit area out from under the pointer.
-    menu.querySelectorAll('a').forEach((link, i) => {
-        float(link.querySelector('.tile'), (tile, t, x, y, s, lift) => {
-            const wave = Math.sin(t * 1.22 - i * 0.7);
-            // Counter some of the stack's pitch as the tile comes forward.
-            tile.position.set(3 * wave * s, (2 * wave + 6 * lift) * s, (6 * wave + 32 * lift) * s);
-            tile.rotation.set(-0.08 * lift * s, (0.025 * wave - 0.075 * lift) * s, 0.02 * lift * s);
-        }, link);
-    });
 }
 
-document.querySelectorAll('.main-name, .page-title, .tagline, .about-subtitle').forEach((element, i) => {
-    float(element, (type, t, x, y, s) => {
-        const depth = i === 0 ? 1 : 0.55;
-        type.rotation.set((0.075 - 0.09 * y) * s, (-0.14 + x * 0.13) * s, -0.025 * s);
-        type.position.set(x * 12 * depth * s, (y * 9 + Math.sin(t + i) * 4) * depth * s, 0);
-    });
-});
+const blue = surfaceMaterial(false);
+const paper = surfaceMaterial(true);
+const objects = [];
 
-const crane = document.querySelector('.crane');
-const fold = createCrane(crane);
-float(crane, (bird, t, x, y, s) => {
-    fold(t, x, y);
-    bird.position.set(x * 20 * s, (y * 14 + 8 * Math.sin(t * 1.25)) * s, 0);
-    bird.rotation.z = -0.09 + 0.05 * Math.sin(t * 0.9);
-});
-
-function button(element) {
-    float(element, (panel, t, x, y, s, lift) => {
-        panel.rotation.set(0.21 - y * 0.09, 0.21 + x * 0.09, -0.028 * s);
-        panel.position.set(3 * x * s, (2 * Math.sin(t * 1.2) - 3 * lift) * s, 20 * lift);
-    }, element);
+function addObject(anchor, kind, index = 0) {
+    const scene = new THREE.Scene();
+    const root = new THREE.Group();
+    scene.add(root);
+    const item = { anchor, kind, index, root, scene, lift: 0 };
+    if (kind !== 'name') {
+        item.face = anchor.firstElementChild;
+        item.mesh = new THREE.Mesh(box, kind === 'card' ? paper : blue);
+        root.add(item.mesh);
+    }
+    objects.push(item);
+    return item;
 }
 
-function sheet(element, i) {
-    float(element, (panel, t, x, y, s, lift) => {
-        const wave = Math.sin(t * 0.85 + i * 1.7);
-        const tilt = i % 2 === 0 ? -1 : 1;
-        panel.position.set(5 * x * s, (wave * 4 + 5 * y - 4 * lift) * s, 15 * lift * s);
-        panel.rotation.set(0.07 - y * 0.05 * s, 0.07 + x * 0.05 * s, tilt * 0.015 * s);
-    }, element);
-}
+const prism = addObject(document.querySelector('.forest-viewport, .subpage-forest-header'), home ? 'menu' : 'header');
+const title = home ? addObject(heading, 'name') : prism;
 
-document.querySelectorAll('.back-link').forEach(button);
-document.querySelectorAll('.about-copy, .about-image, .about-valorant-images li').forEach(sheet);
+makeLettering(heading, !home).then(mesh => {
+    title.letters = mesh;
+    title.root.add(mesh);
+}).catch(error => console.warn('Using the HTML heading', error));
 
-// Project cards arrive together after the existing JSON request.
+document.querySelectorAll('.about-copy, .about-image, .about-valorant-images li')
+    .forEach((element, i) => addObject(element, 'card', i));
+
 const projects = document.querySelector('#projects');
 if (projects) {
-    const loaded = new MutationObserver(() => {
-        loaded.disconnect();
-        projects.querySelectorAll('.project-link').forEach(sheet);
-        projects.querySelectorAll('.project-actions a').forEach(button);
-        if (reduced.matches) render(performance.now());
+    // The project index builds its content after loading projects.json.
+    const observer = new MutationObserver(() => {
+        observer.disconnect();
+        projects.querySelectorAll('.project-link').forEach((element, i) => addObject(element, 'card', i));
     });
-    loaded.observe(projects, { childList: true });
+    observer.observe(projects, { childList: true });
 }
 
-let frame;
-let last = 0;
-let time = 0;
-function render(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    time += dt;
-    if (reduced.matches) {
-        pointer.set(0, 0);
-        time = 0;
+function pose(item, rect, time, dt) {
+    const { root, kind, index } = item;
+    const { x, y } = pointer;
+    const { width, height } = rect;
+    const small = innerWidth <= 820;
+    const active = item.anchor.matches(':hover, :focus-within');
+    item.lift = reduced.matches ? 0 : THREE.MathUtils.damp(item.lift, active ? 1 : 0, 5, dt);
+    const wave = reduced.matches ? 0 : Math.sin(time * 0.94 + index * 1.8);
+    const lift = item.lift;
+
+    if (kind === 'menu') {
+        const depth = width * (small ? 0.19 : 0.26);
+        item.mesh.scale.set(width, height, depth);
+        root.scale.setScalar(small ? 0.93 : 0.87);
+        root.position.set(-depth * 0.24 + 4 * x, 5 + 6 * wave + 4 * lift - 4 * y, lift * 14);
+        root.rotation.set(-0.21 + y * 0.08, (small ? -0.41 : -0.51) + x * 0.1 + 0.025 * wave, 0.035, 'ZYX');
+        item.distance = 3.5 * width;
+    } else if (kind === 'name') {
+        root.position.set(5 * x, 3 * wave + lift * 3 - 4 * y, 0);
+        root.rotation.set(-0.21 + 0.1 * y, 0.32 + x * 0.14 + 0.035 * wave, 0.025, 'ZYX');
+        item.distance = width * 4;
+    } else if (kind === 'header') {
+        const depth = Math.min(width * 0.14, 110);
+        item.mesh.scale.set(width, height, depth);
+        root.position.set(-0.1 * depth, 4 * wave + 4 * lift, 0);
+        root.rotation.set(-0.22 + y * 0.08, -0.24 + x * 0.09, 0.018, 'ZYX');
+        item.distance = 3.8 * width;
     } else {
-        pointer.lerp(target, 1 - Math.exp(-6 * dt));
-        frame = requestAnimationFrame(render);
+        const sign = index % 2 === 0 ? 1 : -1;
+        const depth = Math.min(width * 0.1, 62);
+        item.mesh.scale.set(width, height, depth);
+        root.position.set(3 * x, 3 * wave + 4 * lift, 16 * lift);
+        root.rotation.set(-0.14 + y * 0.06, sign * 0.16 + x * 0.07, sign * 0.012, 'ZYX');
+        item.distance = Math.max(2400, width * 5);
     }
-    const scale = compact.matches ? 0.55 : 1;
-    for (const object of objects.values()) {
-        if (object.visible || reduced.matches) {
-            object.render(time, dt, pointer.x, pointer.y, scale);
+
+    if (item.letters) {
+        const size = parseFloat(getComputedStyle(heading).fontSize);
+        item.letters.scale.setScalar(size);
+        if (!home) {
+            const center = heading.offsetTop + heading.offsetHeight / 2;
+            item.letters.position.set(0, height / 2 - center, size * 0.17);
+            titleBounds.value.set(0.5, 1 - center / height, heading.offsetWidth / (2 * width), size / (2 * height));
         }
     }
 }
 
-function start() {
-    cancelAnimationFrame(frame);
-    last = performance.now();
-    render(last);
+// Use a local vanishing point for each object, matching CSS perspective
+// about the center of its layout box. A unit at z = 0 is one CSS pixel.
+function draw(renderer, item, rect, width, height) {
+    const { distance, scene, root, face } = item;
+    camera.position.z = distance;
+    camera.fov = 2 * Math.atan(height / (2 * distance)) * THREE.MathUtils.RAD2DEG;
+    camera.setViewOffset(width, height, (width - rect.width) / 2 - rect.left,
+        (height - rect.height) / 2 - rect.top, width, height);
+    renderer.render(scene, camera);
+
+    if (face) {
+        css.copy(flipY).multiply(root.matrix).multiply(flipY);
+        face.style.transform = 'perspective(' + distance + 'px) matrix3d(' + css.elements.join(',') + ')';
+        if (!face.classList.contains('rendered-face')) face.classList.add('rendered-face');
+    }
+    if (item.letters && !heading.classList.contains('rendered-heading')) heading.classList.add('rendered-heading');
 }
-reduced.addEventListener('change', start);
-compact.addEventListener('change', start);
+
+let last = performance.now();
+let time = 0;
+function renderUI(renderer) {
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    time += dt;
+    if (reduced.matches) pointer.set(0, 0);
+    else pointer.lerp(target, 1 - Math.exp(-6 * dt));
+
+    const { width, height } = canvas.getBoundingClientRect();
+    for (const item of objects) {
+        const rect = item.anchor.getBoundingClientRect();
+        item.visible = rect.bottom > -100 && rect.top < height + 100 && rect.width > 0;
+        if (item.visible) {
+            item.rect = rect;
+            pose(item, rect, time, dt);
+        }
+    }
+
+    // Use the forest's own renderer after the walk has drawn. Its alpha
+    // channel replaces the rectangular inset on main with a prism silhouette.
+    if (prism.visible) {
+        if (!ink.value || resolution.value.x !== canvas.width || resolution.value.y !== canvas.height) {
+            ink.value?.dispose();
+            resolution.value.set(canvas.width, canvas.height);
+            ink.value = new THREE.FramebufferTexture(canvas.width, canvas.height);
+        }
+        renderer.copyFramebufferToTexture(ink.value);
+    }
+    renderer.autoClear = false;
+    try {
+        renderer.clearDepth();
+        for (const item of objects) {
+            if (item.visible) draw(renderer, item, item.rect, width, height);
+        }
+    } finally {
+        renderer.autoClear = true;
+    }
+}
+
+function start() {
+    const forest = mountForestScene({
+        canvas,
+        maxPixelRatio: 1.5,
+        transparent: true,
+        inkColor: 0x8c8cff,
+    });
+    forest.scene.onAfterRender = renderUI;
+}
+
+canvas.addEventListener('webglcontextlost', () => {
+    heading.classList.remove('rendered-heading');
+    for (const { face } of objects) face?.classList.remove('rendered-face');
+});
+
 start();
+window.addEventListener('pageshow', event => {
+    if (event.persisted) start();
+});
