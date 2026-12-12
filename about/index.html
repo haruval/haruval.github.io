@@ -21,10 +21,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Zen+Old+Mincho:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/portfolio/css/themes.css?v=6">
-    <link rel="stylesheet" href="/portfolio/css/site.css?v=20261212-06">
+    <link rel="stylesheet" href="/portfolio/css/site.css?v=20261212-07">
 </head>
 <body class="site-page about-page subpage-page">
-    <div class="site-shell">
+    <div class="site-shell" id="reading-pane">
         <header class="subpage-forest-header forest-invert" id="about-forest-window">
             <div class="prism-face">
                 <a class="back-link" href="/">&larr; back</a>
@@ -67,8 +67,18 @@
         </main>
     </div>
 
+    <div class="forest-viewport fold-menu">
+        <div class="prism-face">
+            <nav class="forest-nav" aria-label="site">
+                <a class="key-back" href="/">&larr; back</a>
+                <a class="key-next" href="/projects/">projects</a>
+                <button class="key-up" type="button" aria-label="Scroll up" aria-controls="reading-pane"></button>
+                <button class="key-down" type="button" aria-label="Scroll down" aria-controls="reading-pane"></button>
+            </nav>
+        </div>
+    </div>
     <canvas class="forest-canvas-page" id="about-forest-scene" aria-hidden="true"></canvas>
 
-    <script type="module" src="/portfolio/js/floating-ui.js?v=9"></script>
+    <script type="module" src="/portfolio/js/floating-ui.js?v=11"></script>
 </body>
 </html>

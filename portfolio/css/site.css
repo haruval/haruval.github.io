@@ -115,6 +115,7 @@ a {
 }
 
 .forest-viewport {
+    container-type: inline-size;
     place-self: center end;
     width: 93.75%;
     max-width: max(255px, calc(100svh - (var(--frame) * 4) - (var(--gutter) * 2)));
@@ -128,51 +129,90 @@ a {
     background: var(--panel);
 }
 
+/* Positions also define the resting centers and sizes of the Three.js keys. */
 .forest-nav {
     position: relative;
-    display: grid;
-    grid-template-rows: repeat(6, minmax(0, 1fr));
-    width: 60%;
-    height: 73%;
-    gap: 4%;
+    width: 100%;
+    height: 100%;
 }
 
-.forest-nav a {
+.forest-nav > * {
+    position: absolute;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid color-mix(in srgb, currentColor 68%, transparent);
-    background: color-mix(in srgb, var(--paper) 40%, transparent);
-    color: var(--ink);
-    font-weight: 500;
-    font-size: clamp(1rem, min(1.6vw, 3.5svh), 1.36rem);
-    letter-spacing: 0.42em;
-    text-indent: 0.42em;
-    line-height: 1;
-    transition: color 160ms ease, background-color 160ms ease;
-}
-
-.forest-nav a:is(:hover, :focus-visible, :active) {
-    border-color: var(--ink);
-    background: var(--ink);
+    padding: 0;
+    border: 0;
+    appearance: none;
+    border-radius: 7cqw;
+    background: var(--accent);
     color: var(--paper);
+    font: 700 clamp(1.05rem, 5.3cqw, 2.6rem)/1 var(--serif);
+    letter-spacing: .18em;
+    text-indent: .18em;
+    cursor: pointer;
 }
 
-.forest-nav a:focus-visible {
-    outline: 1px solid var(--ink);
+.key-about {
+    left: 11%;
+    top: 22%;
+    width: 41%;
+    height: 32%;
+}
+
+.key-github {
+    left: 59%;
+    top: 16%;
+    width: 32%;
+    height: 34%;
+    flex-direction: column;
+    gap: 6%;
+    font-size: clamp(.96rem, 4.55cqw, 2.25rem);
+    letter-spacing: .11em;
+    text-indent: .11em;
+}
+
+.key-github::before {
+    content: "";
+    height: 34%;
+    aspect-ratio: 1;
+    background: currentColor;
+    mask: url("/githublogo.svg") center / contain no-repeat;
+}
+
+.key-projects {
+    left: 12%;
+    top: 61%;
+    width: 78%;
+    height: 21%;
+    font-size: clamp(1.18rem, 6.4cqw, 3rem);
+}
+
+.forest-nav .corner {
+    width: max(3.75rem, 17%);
+    height: max(3.125rem, 14%);
+    border-radius: 5cqw;
+}
+
+.corner svg {
+    width: 64%;
+    height: 56%;
+    max-height: 3rem;
+    fill: currentColor;
+    pointer-events: none;
+}
+
+.key-twitter { top: -2%; left: -3%; }
+.key-youtube { bottom: -4%; left: -3%; }
+.key-twitch { bottom: -3%; right: -5%; }
+
+.forest-nav > :focus-visible {
+    outline: 2px solid var(--ink);
     outline-offset: 3px;
 }
 
-.rendered-face .forest-nav a {
-    border: none;
-    border-radius: 999px;
-    font-weight: 700;
-    letter-spacing: .35em;
-    text-indent: .35em;
-}
-
-.rendered-face .forest-nav a:focus-visible {
-    outline-width: 2px;
+.fold-menu {
+    display: none;
 }
 
 .subpage-forest-header {
@@ -271,7 +311,7 @@ a {
 }
 
 /* The meshes take over the fills and lettering once ready. */
-.site-shell .rendered-face {
+.site-shell .rendered-face, .fold-menu .rendered-face {
     background: transparent;
     outline: none;
 }
@@ -280,7 +320,7 @@ a {
     transform-style: preserve-3d;
 }
 
-.rendered-face .forest-nav a,
+.rendered-face .forest-nav > *,
 .subpage-forest-header .rendered-face .back-link {
     background: none;
     backdrop-filter: none;
@@ -508,11 +548,6 @@ a {
     .main-name {
         font-size: 5.5vw;
     }
-
-    .forest-nav {
-        width: 66%;
-        height: 77%;
-    }
 }
 
 @media (max-width: 1020px) {
@@ -542,11 +577,6 @@ a {
     .forest-viewport {
         width: 100%;
         justify-self: center;
-    }
-
-    .forest-nav {
-        width: 71%;
-        height: 77%;
     }
 }
 
@@ -630,11 +660,167 @@ a {
     }
 }
 
-@media (max-width: 619px), (max-height: 540px) {
+@media (max-width: 520px) and (max-height: 640px) {
+    .identity-panel {
+        min-height: 35svh;
+        padding-block: .5rem;
+    }
+
+    .portfolio-masthead {
+        padding-bottom: .5rem;
+    }
+}
+
+@container (max-width: 360px) {
+    .key-github {
+        left: 58%;
+        width: 36%;
+    }
+
+    .key-youtube, .key-twitch {
+        bottom: -6%;
+    }
+}
+
+/* In laptop posture the hinge can be off-center or have a physical gap. */
+@media (vertical-viewport-segments: 2) {
+    :root {
+        --upper-pane: env(viewport-segment-height 0 0, 50dvh);
+        --lower-top: env(viewport-segment-top 0 1, 50dvh);
+        --lower-pane: min(env(viewport-segment-height 0 1, 50dvh), calc(100dvh - var(--lower-top)));
+    }
+
+    body.site-page {
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    .site-page .site-shell {
+        height: var(--upper-pane);
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+        padding: 0;
+    }
+
+    .home-page .portfolio-masthead {
+        display: block;
+        min-height: 0;
+        padding: 0;
+    }
+
+    .identity-panel {
+        min-height: var(--upper-pane);
+        padding: 12px 5vw;
+        align-items: center;
+    }
+
+    .main-name {
+        font-size: min(12vw, calc(var(--upper-pane) * .27), 6rem);
+    }
+
+    .tagline {
+        margin-top: min(3vw, 1rem);
+        max-width: 90vw;
+        text-align: center;
+        text-wrap: balance;
+    }
+
+    .subpage-forest-header {
+        margin-top: 1.25rem;
+        height: clamp(135px, calc(var(--upper-pane) * .55), 220px);
+    }
+
+    .subpage-heading {
+        padding: 0;
+    }
+
+    .subpage-forest-header .back-link {
+        display: none;
+    }
+
+    .page-content {
+        padding-block: 1.75rem;
+    }
+
+    .forest-viewport {
+        display: block;
+        position: fixed;
+        z-index: 600;
+        top: calc(var(--lower-top) + 10px);
+        left: 2%;
+        width: 96%;
+        max-width: none;
+        height: calc(var(--lower-pane) - 22px - env(safe-area-inset-bottom, 0px));
+    }
+
+    .forest-viewport .prism-face {
+        aspect-ratio: auto;
+        height: 100%;
+        border-radius: 2rem;
+    }
+
+    .site-page .theme-picker {
+        top: calc(var(--lower-top) + 21px);
+        left: 50%;
+    }
+
     .forest-nav {
-        width: 79%;
-        height: 84%;
-        gap: 3.8%;
+        --start: clamp(74px, 28%, 88px);
+        --space: calc(100% - var(--start));
+    }
+
+    .forest-nav > * {
+        top: var(--start);
+        width: 27%;
+        height: calc(var(--space) * .52);
+        border-radius: 3cqw;
+        font-size: clamp(1rem, 3cqw, 2rem);
+        letter-spacing: .12em;
+        text-indent: .12em;
+    }
+
+    .key-about, .key-twitter { left: 4%; }
+    .key-projects, .key-youtube { left: 34.5%; }
+    .key-github, .key-twitch { left: 69%; }
+    .forest-nav .key-projects { width: 31%; }
+
+    .forest-nav .corner {
+        top: auto;
+        bottom: calc(var(--space) * .10);
+        width: 27%;
+        height: calc(var(--space) * .28);
+        min-height: 44px;
+    }
+
+    .forest-nav .key-youtube { width: 31%; }
+
+    .fold-menu .forest-nav > * {
+        height: calc(var(--space) * .84);
+        width: 27%;
+    }
+
+    .key-back { left: 4%; }
+    .key-next { left: 34%; }
+    .fold-menu .forest-nav button { width: 14.5%; }
+    .key-up { left: 64%; }
+    .key-down { left: 81.5%; }
+
+    .fold-menu button::before {
+        content: "";
+        width: .8em;
+        height: .8em;
+        border: solid currentColor;
+        border-width: .15em .15em 0 0;
+        transform: translateY(20%) rotate(-45deg);
+    }
+
+    .fold-menu .key-down::before {
+        transform: translateY(-20%) rotate(135deg);
+    }
+
+    @container (max-width: 580px) {
+        .forest-nav > * { letter-spacing: .04em; text-indent: .04em; }
+        .fold-menu .forest-nav > * { font-size: clamp(.86rem, 4.4cqw, 1.25rem); }
     }
 }
 

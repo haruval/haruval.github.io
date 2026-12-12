@@ -2,10 +2,12 @@ import * as THREE from '/portfolio/vendor/three/three.module.js';
 import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
 import { inkMat } from '/fun/forest/js/builders.js';
 import { makeLettering, animateLetters } from './lettering.js?v=4';
-import { jellyBox, jellyMaterial } from './jelly.js?v=7';
+import { jellyBox, jellyMaterial } from './jelly.js?v=8';
 
 const canvas = document.querySelector('.forest-canvas-page');
 const mainName = document.querySelector('.main-name');
+const readingPane = document.querySelector('.site-shell');
+const layout = getComputedStyle(document.documentElement);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const canHover = matchMedia('(any-hover: hover)');
 const pointer = new THREE.Vector2();
@@ -96,11 +98,16 @@ function addButtons(item, links) {
         mesh.material.uniforms.lift = { value: 0 };
         group.add(mesh);
         item.root.add(group);
-        return { link, group, mesh, lift: 0, layoutY: 0 };
+        const corner = link.classList.contains('corner');
+        const angle = link.matches('.key-about, .key-twitter, .key-twitch') ? .065 :
+            link.matches('.key-github, .key-youtube') ? -.075 : .018;
+        return { link, group, mesh, corner, angle, lift: 0, layoutX: 0, layoutY: 0 };
     });
     const { material } = item.mesh;
     if (item.kind === 'menu') {
-        material.uniforms.menuLayout = { value: new THREE.Vector4() };
+        material.defines.KEY_COUNT = links.length;
+        material.uniforms.keyBounds = { value: item.buttons.map(() => new THREE.Vector4()) };
+        material.uniforms.keyShape = { value: item.buttons.map(() => new THREE.Vector3()) };
     } else {
         material.defines.HAS_CAP = 1;
         material.uniforms.capSize = { value: item.buttons[0].mesh.scale };
@@ -116,15 +123,26 @@ function addObject(anchor, kind, index = 0) {
         item.face = anchor.firstElementChild;
         item.mesh = kind === 'photo' ? new THREE.Mesh(box, paper) : makeJelly(kind);
         root.add(item.mesh);
-        const links = item.face.querySelectorAll('.back-link, .forest-nav a');
+        const links = item.face.querySelectorAll('.back-link, .forest-nav > *');
         if (links.length) addButtons(item, links);
     }
     objects.push(item);
     return item;
 }
 
-addObject(document.querySelector('.forest-viewport, .subpage-forest-header'), mainName ? 'menu' : 'header');
-if (mainName) {
+if (!mainName) {
+    addObject(document.querySelector('.subpage-forest-header'), 'header');
+    const controls = document.querySelector('.fold-menu');
+    addObject(controls, 'menu');
+    for (const button of controls.querySelectorAll('button')) {
+        const direction = button.classList.contains('key-up') ? -1 : 1;
+        button.addEventListener('click', () => readingPane.scrollBy({
+            top: direction * readingPane.clientHeight * .8,
+            behavior: reduced.matches ? 'instant' : 'smooth',
+        }));
+    }
+} else {
+    addObject(document.querySelector('.forest-viewport'), 'menu');
     const nameObject = addObject(mainName, 'name');
     try {
         nameObject.letters = makeLettering(mainName, jellyMaterial({ ink, resolution, ...palette }, 'name'));
@@ -203,11 +221,11 @@ function posePicker(item, rect) {
     });
 }
 
-function poseButton(button, rect, dt, menu) {
+function poseButton(button, rect, dt, menu, folded) {
     const { group, link, mesh } = button;
     const width = link.offsetWidth;
     const height = link.offsetHeight;
-    const depth = height * .76;
+    const depth = menu ? Math.min(height * .76, width * .76, Math.min(rect.width, rect.height) * .16) : height * .76;
     const active = link.matches(':focus-visible') || (canHover.matches && link.matches(':hover'));
     const target = link.matches(':active') ? -.65 : active ? 1 : 0;
     button.lift = reduced.matches ? target : THREE.MathUtils.damp(button.lift, target, 13, dt);
@@ -215,13 +233,17 @@ function poseButton(button, rect, dt, menu) {
     const lift = reduced.matches ? 0 : button.lift;
 
     mesh.scale.set(width, height, depth);
+    group.visible = width > 0 && height > 0;
     if (menu) {
-        // The CSS grid determines row spacing. Let each key rise out of the curved face.
-        button.layoutY = (link.offsetParent.clientHeight - height) / 2 - link.offsetTop;
-        group.position.set(rect.width * .052, button.layoutY - rect.height * .026,
-            depth + rect.width * .018 + height * .23 * lift);
-        group.rotation.set(.03 + .09 * lift, .025 * lift, 0, 'ZYX');
-        group.scale.set(1 + .045 * lift, 1 + .065 * lift, 1 - .08 * lift);
+        // CSS lays out the links. Offset their meshes to account for the tilted face.
+        button.layoutX = link.offsetLeft + (width - rect.width) / 2;
+        button.layoutY = (rect.height - height) / 2 - link.offsetTop;
+        const cap = button.corner && !folded;
+        const rise = depth * (cap ? .74 : .84) + depth * .18 * lift;
+        const inset = folded || cap ? 0 : depth;
+        group.position.set(button.layoutX + .43 * inset, button.layoutY - .19 * inset, rise);
+        group.rotation.set(.045 * lift, .025 * lift, folded ? 0 : button.angle * (1 + .35 * lift), 'ZYX');
+        group.scale.set(1 + .036 * lift, 1 + .05 * lift, 1 - .08 * lift);
     } else {
         // Seat the back of the cap just inside the header's rounded corner.
         group.position.set((width - rect.width) / 2 + 2, (rect.height - height) / 2 + 2 + 3 * lift, depth - 5 + 9 * lift);
@@ -230,7 +252,7 @@ function poseButton(button, rect, dt, menu) {
     }
 }
 
-function pose(item, rect, time, dt) {
+function pose(item, rect, time, dt, folded) {
     const { root, kind, index } = item;
     const { x, y } = pointer;
     const { width, height } = rect;
@@ -253,15 +275,26 @@ function pose(item, rect, time, dt) {
     const lift = item.lift;
 
     if (kind === 'menu') {
-        const depth = width * (small ? 0.19 : 0.26);
+        const depth = folded ? height * .18 : width * (small ? 0.19 : 0.26);
         item.mesh.scale.set(width, height, depth);
-        root.position.set(-depth * 0.24 + 4 * x, 5 + 6 * wave + 4 * lift - 4 * y, lift * 14);
-        root.rotation.set(-0.21 + y * 0.08, (small ? -0.41 : -0.51) + x * 0.1 + 0.025 * wave, 0.035, 'ZYX');
-        item.distance = 3.5 * width;
-        for (const button of item.buttons) poseButton(button, rect, dt, true);
-        const first = item.buttons[0];
-        const pitch = 2 * first.layoutY / (item.buttons.length - 1);
-        item.mesh.material.uniforms.menuLayout.value.set(first.mesh.scale.x, first.mesh.scale.y, pitch, first.layoutY);
+        if (folded) {
+            root.position.set(0, 0, 0);
+            root.rotation.set(0, 0, 0);
+            root.scale.setScalar(1);
+        } else {
+            root.position.set(-depth * .17 + 4 * x, 4 * wave + 3 * lift - 3 * y, lift * 12);
+            root.rotation.set(-.17 + y * .06, (small ? -.32 : -.42) + x * .085 + .02 * wave, .03, 'ZYX');
+        }
+        item.distance = (folded ? 10 : 4) * width;
+        const { keyBounds, keyShape } = item.mesh.material.uniforms;
+        item.buttons.forEach((button, i) => {
+            poseButton(button, rect, dt, true, folded);
+            const { position, rotation, scale } = button.group;
+            const size = button.mesh.scale;
+            keyBounds.value[i].set(position.x, position.y - .13 * size.z, size.x * scale.x / 2, size.y * scale.y / 2);
+            keyShape.value[i].set(Math.cos(rotation.z), Math.sin(rotation.z), size.z * .48);
+        });
+        if (folded) return;
     } else if (kind === 'track') {
         posePicker(item, rect);
     } else if (kind === 'header') {
@@ -289,7 +322,7 @@ function pose(item, rect, time, dt) {
         }
         const age = time - item.contactTime;
         const spring = reduced.matches || age > 1 ? 0 : .018 * Math.sin(21 * age) * Math.exp(-6 * age);
-        const scale = kind === 'menu' ? (small ? .93 : .87) : 1;
+        const scale = kind === 'menu' ? (small ? .89 : .84) : 1;
         root.scale.set(scale * (1 + spring), scale / (1 + spring), scale);
     }
 }
@@ -309,8 +342,9 @@ function draw(renderer, item, rect, width, height) {
         face.style.transform = 'perspective(' + distance + 'px) matrix3d(' + css.elements.join(',') + ')';
         if (!face.classList.contains('rendered-face')) face.classList.add('rendered-face');
         for (const button of item.buttons || []) {
-            // The parent supplies perspective, and the grid already supplies the row offset.
+            // The parent supplies perspective. Subtract the link's original CSS offset.
             css.copy(flipY).multiply(button.group.matrix).multiply(flipY);
+            css.elements[12] -= button.layoutX;
             css.elements[13] += button.layoutY;
             button.link.style.transform = 'matrix3d(' + css.elements.join(',') + ')';
         }
@@ -329,12 +363,15 @@ function renderUI(renderer) {
     else pointer.lerp(target, 1 - Math.exp(-6 * dt));
 
     const { width, height } = canvas.getBoundingClientRect();
+    const folded = !!layout.getPropertyValue('--upper-pane');
+    const clipHeight = folded ? readingPane.clientHeight : height;
     for (const item of objects) {
         const rect = item.anchor.getBoundingClientRect();
-        item.visible = rect.bottom > -100 && rect.top < height + 100 && rect.width > 0;
+        item.inPane = folded && item.kind !== 'menu' && item.kind !== 'track';
+        item.visible = rect.bottom > -100 && rect.top < (item.inPane ? clipHeight : height) + 100 && rect.width > 0;
         if (item.visible) {
             item.rect = rect;
-            pose(item, rect, time, dt);
+            pose(item, rect, time, dt, folded);
         }
     }
 
@@ -351,10 +388,18 @@ function renderUI(renderer) {
     renderer.autoClear = false;
     try {
         renderer.clearDepth();
+        // The canvas spans both screens. Clip scrolling content to the upper pane.
+        if (folded) renderer.setScissor(0, height - clipHeight, width, clipHeight);
         for (const item of objects) {
-            if (item.visible) draw(renderer, item, item.rect, width, height);
+            if (!item.visible) continue;
+            if (folded) {
+                renderer.setScissorTest(item.inPane);
+                if (item.kind === 'track') renderer.clearDepth();
+            }
+            draw(renderer, item, item.rect, width, height);
         }
     } finally {
+        if (folded) renderer.setScissorTest(false);
         renderer.autoClear = true;
     }
 }

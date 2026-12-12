@@ -62,7 +62,8 @@ const fragmentShader = `
         uniform float lift;
     #endif
     #ifdef MENU
-        uniform vec4 menuLayout;
+        uniform vec4 keyBounds[KEY_COUNT];
+        uniform vec3 keyShape[KEY_COUNT];
     #endif
     varying vec3 point, surface, viewNormal, eye;
 
@@ -174,20 +175,24 @@ const fragmentShader = `
         #endif
         color = mix(color, vec3(1.), min(.98, gloss + .84 * fresnel));
         #ifdef MENU
-            // Repeat one soft shadow at the measured spacing of the HTML links.
-            vec2 p = (point.xy * .5 - vec2(.028, -.016)) * dimensions.xy;
-            float pitch = menuLayout.z;
-            float row = clamp((floor(p.y / pitch) + .5) * pitch, -menuLayout.w, menuLayout.w);
-            vec2 d = abs(p - vec2(0., row)) - .5 * menuLayout.xy;
-            float radius = .36 * menuLayout.y;
-            float dist = length(max(d + radius, 0.)) - radius;
-            color *= .77 + .23 * smoothstep(-.14, .23, dist / menuLayout.y);
+            // Follow each key's position, bevel and angle on the surface.
+            vec2 p = point.xy * dimensions.xy * .5;
+            float shadow = 0.;
+            for (int i = 0; i < KEY_COUNT; i++) {
+                vec3 shape = keyShape[i];
+                vec2 center = p - keyBounds[i].xy;
+                vec2 localKey = mat2(shape.x, -shape.y, shape.y, shape.x) * center;
+                vec2 d = abs(localKey) - keyBounds[i].zw + shape.z;
+                float dist = length(max(d, 0.)) - shape.z;
+                shadow = max(shadow, 1. - smoothstep(-.35, .56, dist / shape.z));
+            }
+            color *= 1. - .22 * shadow;
         #endif
         #ifdef HAS_CAP
             // A soft contact shadow on the header just below the smaller jelly.
             vec2 corner = (vec2(1. + point.x, 1. - point.y) * dimensions.xy - capSize.xy) * .5;
             vec2 d = abs(corner - vec2(4., 3.)) - capSize.xy * .5 + 17.;
-            color *= .76 + .24 * smoothstep(8., 32., length(max(d, 0.)));
+            if (capSize.x > 0.) color *= .76 + .24 * smoothstep(8., 32., length(max(d, 0.)));
         #endif
         gl_FragColor = vec4(color, opacity);
     }
