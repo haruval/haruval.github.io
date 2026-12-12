@@ -3,8 +3,7 @@ import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
 import { makeLettering } from './lettering.js';
 
 const canvas = document.querySelector('.forest-canvas-page');
-const heading = document.querySelector('h1');
-const home = heading.classList.contains('main-name');
+const mainName = document.querySelector('.main-name');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const canHover = matchMedia('(any-hover: hover)');
 const pointer = new THREE.Vector2();
@@ -25,12 +24,11 @@ const flipY = new THREE.Matrix4().makeScale(1, -1, 1);
 const css = new THREE.Matrix4();
 const ink = { value: null };
 const resolution = { value: new THREE.Vector2() };
-const titleBounds = { value: new THREE.Vector4(-1, -1, 0, 0) };
 
 function surfaceMaterial(kind) {
     return new THREE.ShaderMaterial({
         uniforms: {
-            ink, resolution, titleBounds,
+            ink, resolution,
             paper: { value: kind === 'paper' },
             lettering: { value: kind === 'name' },
         },
@@ -49,7 +47,6 @@ function surfaceMaterial(kind) {
             varying vec3 side;
             uniform sampler2D ink;
             uniform vec2 resolution;
-            uniform vec4 titleBounds;
             uniform bool paper;
             uniform bool lettering;
             void main() {
@@ -70,10 +67,6 @@ function surfaceMaterial(kind) {
                     // Read the walk in screen coordinates. A branch stays
                     // continuous even as it crosses a rotating corner.
                     float line = texture2D(ink, gl_FragCoord.xy / resolution).a;
-                    if (front) {
-                        vec2 outside = max(abs(coords - titleBounds.xy) - titleBounds.zw, vec2(0.));
-                        line *= mix(.14, 1., smoothstep(0., .12, length(outside)));
-                    }
                     color = front ? blue : vec3(.02, .04, .55 + .13 * coords.y);
                     color = mix(color, vec3(.21, .27, 1.), smoothstep(.35, .9, abs(side.y)));
                     color = mix(color, vec3(1.), line * (front ? .96 : .53));
@@ -103,13 +96,15 @@ function addObject(anchor, kind, index = 0) {
     return item;
 }
 
-const prism = addObject(document.querySelector('.forest-viewport, .subpage-forest-header'), home ? 'menu' : 'header');
-const title = home ? addObject(heading, 'name') : prism;
+const prism = addObject(document.querySelector('.forest-viewport, .subpage-forest-header'), mainName ? 'menu' : 'header');
+const nameObject = mainName ? addObject(mainName, 'name') : null;
 
-makeLettering(heading, home ? surfaceMaterial('name') : null).then(mesh => {
-    title.letters = mesh;
-    title.root.add(mesh);
-}).catch(error => console.warn('Using the HTML heading', error));
+if (nameObject) {
+    makeLettering(mainName, surfaceMaterial('name')).then(mesh => {
+        nameObject.letters = mesh;
+        nameObject.root.add(mesh);
+    }).catch(error => console.warn('Using the HTML heading', error));
+}
 
 document.querySelectorAll('.about-copy, .about-image, .about-valorant-images li')
     .forEach((element, i) => {
@@ -133,7 +128,7 @@ function pose(item, rect, time, dt) {
     const { width, height } = rect;
     const small = innerWidth <= 820;
     const active = kind === 'name'
-        ? canHover.matches && heading.matches(':hover')
+        ? canHover.matches && item.anchor.matches(':hover')
         : item.anchor.matches(':hover, :focus-within');
     item.lift = reduced.matches ? 0 : THREE.MathUtils.damp(item.lift, active ? 1 : 0, kind === 'name' ? 9 : 5, dt);
     const wave = reduced.matches ? 0 : Math.sin(time * 0.94 + index * 1.8);
@@ -169,15 +164,7 @@ function pose(item, rect, time, dt) {
         item.distance = Math.max(2400, width * 5);
     }
 
-    if (item.letters) {
-        const size = parseFloat(getComputedStyle(heading).fontSize);
-        item.letters.scale.setScalar(size);
-        if (!home) {
-            const center = heading.offsetTop + heading.offsetHeight / 2;
-            item.letters.position.set(0, height / 2 - center, size * 0.17);
-            titleBounds.value.set(0.5, 1 - center / height, heading.offsetWidth / (2 * width), size / (2 * height));
-        }
-    }
+    if (item.letters) item.letters.scale.setScalar(parseFloat(getComputedStyle(item.anchor).fontSize));
 }
 
 // Use a local vanishing point for each object, matching CSS perspective
@@ -195,7 +182,7 @@ function draw(renderer, item, rect, width, height) {
         face.style.transform = 'perspective(' + distance + 'px) matrix3d(' + css.elements.join(',') + ')';
         if (!face.classList.contains('rendered-face')) face.classList.add('rendered-face');
     }
-    if (item.letters && !heading.classList.contains('rendered-heading')) heading.classList.add('rendered-heading');
+    if (item.letters && !item.anchor.classList.contains('rendered-heading')) item.anchor.classList.add('rendered-heading');
 }
 
 let last = performance.now();
@@ -220,7 +207,7 @@ function renderUI(renderer) {
 
     // Use the forest's own renderer after the walk has drawn. Its alpha
     // channel replaces the rectangular inset on main with a prism silhouette.
-    if (prism.visible || title.visible) {
+    if (prism.visible || nameObject?.visible) {
         if (!ink.value || resolution.value.x !== canvas.width || resolution.value.y !== canvas.height) {
             ink.value?.dispose();
             resolution.value.set(canvas.width, canvas.height);
@@ -250,7 +237,7 @@ function start() {
 }
 
 canvas.addEventListener('webglcontextlost', () => {
-    heading.classList.remove('rendered-heading');
+    mainName?.classList.remove('rendered-heading');
     for (const { face } of objects) face?.classList.remove('rendered-face');
 });
 

@@ -203,6 +203,9 @@ a {
 
 .about-subtitle {
     margin: 1.1rem 0 0;
+}
+
+.page-title, .about-subtitle {
     background: #0000ffc9;
     box-shadow: 0 0 12px 5px #0000ffc9;
 }
@@ -218,7 +221,7 @@ a {
     outline: none;
 }
 
-.rendered-heading {
+.main-name.rendered-heading {
     color: transparent;
 }
 
