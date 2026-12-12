@@ -19,13 +19,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Zen+Old+Mincho:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/portfolio/css/site.css?v=20261127-06">
+    <link rel="stylesheet" href="/portfolio/css/site.css?v=20261212-01">
 </head>
 <body class="site-page about-page subpage-page">
     <div class="site-shell">
         <header class="subpage-forest-header forest-invert" id="about-forest-window">
             <a class="back-link" href="/">&larr; back</a>
             <div class="subpage-heading">
+                <svg class="crane" aria-hidden="true" focusable="false"></svg>
                 <h1 class="page-title">hi, i'm ari</h1>
                 <p class="about-subtitle">or "haru" on the internet</p>
             </div>
@@ -33,7 +34,7 @@
 
         <main>
             <section class="page-content about-content">
-                <div class="about-section reverse about-card">
+                <div class="about-section reverse">
                     <div class="about-copy">
                         <img class="about-flag" src="/portfolio/images/phflag.png" alt="Philippine flag">
                         <p>filipino-american. cu boulder computer science major + creative technology minor, spring '26 grad. 3.64 gpa. cinnamoroll fan.</p>
@@ -44,14 +45,14 @@
                 </div>
 
                 <div class="about-section about-valorant">
-                    <div class="about-copy about-valorant-banner about-card">
+                    <div class="about-copy about-valorant-banner">
                         <p>Esports: Valorant - 5x radiant, #123 peak, 600rr peak.</p>
-                        <ul class="about-valorant-images" role="list" aria-label="Valorant screenshots">
-                            <li><img src="/portfolio/images/radiant2.png" width="1116" height="1080" alt="Valorant Radiant leaderboard peak"></li>
-                            <li><img src="/portfolio/images/radiant.png" width="1920" height="1080" alt="Valorant Radiant rank"></li>
-                            <li><img src="/portfolio/images/600rr.jpeg" width="1920" height="1080" alt="Valorant 600 RR peak"></li>
-                        </ul>
                     </div>
+                    <ul class="about-valorant-images" role="list" aria-label="Valorant screenshots">
+                        <li><img src="/portfolio/images/radiant2.png" width="1116" height="1080" alt="Valorant Radiant leaderboard peak"></li>
+                        <li><img src="/portfolio/images/radiant.png" width="1920" height="1080" alt="Valorant Radiant rank"></li>
+                        <li><img src="/portfolio/images/600rr.jpeg" width="1920" height="1080" alt="Valorant 600 RR peak"></li>
+                    </ul>
                 </div>
             </section>
         </main>
@@ -59,6 +60,7 @@
 
     <canvas class="forest-canvas-page" id="about-forest-scene" aria-hidden="true"></canvas>
 
+    <script type="module" src="/portfolio/js/floating-ui.js"></script>
     <script type="module">
         import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
 
