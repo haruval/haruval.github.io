@@ -1,5 +1,6 @@
 import * as THREE from '/portfolio/vendor/three/three.module.js';
 import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
+import { inkMat } from '/fun/forest/js/builders.js';
 import { makeLettering } from './lettering.js';
 
 const canvas = document.querySelector('.forest-canvas-page');
@@ -25,11 +26,29 @@ const css = new THREE.Matrix4();
 const ink = { value: null };
 const resolution = { value: new THREE.Vector2() };
 
+// Share the palette across all materials, including the asynchronously loaded name.
+const palette = {};
+for (const key of ['light', 'face', 'accent', 'paper', 'detail', 'page', 'glint']) {
+    palette[key] = { value: new THREE.Color() };
+}
+
+function syncPalette() {
+    const style = getComputedStyle(document.documentElement);
+    const color = key => style.getPropertyValue('--' + key).trim();
+    inkMat.color.set(color('forest'));
+    // The custom shader writes display colors directly to the canvas.
+    for (const [key, uniform] of Object.entries(palette)) {
+        uniform.value.set(color(key)).convertLinearToSRGB();
+    }
+}
+
+document.addEventListener('themechange', syncPalette);
+
 function surfaceMaterial(kind) {
     return new THREE.ShaderMaterial({
         uniforms: {
-            ink, resolution,
-            paper: { value: kind === 'paper' },
+            ink, resolution, ...palette,
+            card: { value: kind === 'paper' },
             lettering: { value: kind === 'name' },
         },
         vertexShader: `
@@ -47,7 +66,8 @@ function surfaceMaterial(kind) {
             varying vec3 side;
             uniform sampler2D ink;
             uniform vec2 resolution;
-            uniform bool paper;
+            uniform vec3 light, face, accent, paper, detail, page, glint;
+            uniform bool card;
             uniform bool lettering;
             void main() {
                 vec2 distancePx = min(coords, 1. - coords) / max(fwidth(coords), vec2(0.00001));
@@ -58,19 +78,31 @@ function surfaceMaterial(kind) {
                     border = smoothstep(0., .4, z) * (1. - smoothstep(.8, 1., z));
                 }
                 bool front = side.z > 0.5;
-                vec3 blue = vec3(0., 0., 1.);
                 vec3 color;
-                if (paper) {
-                    color = front ? vec3(1.) : mix(vec3(.62, .69, 1.), vec3(.85, .89, 1.), coords.y);
-                    color = mix(color, blue, border);
+                if (card) {
+                    color = front ? paper : mix(face, paper, .22 + .46 * coords.y);
+                    color = mix(color, accent, border * .76);
                 } else {
                     // Read the walk in screen coordinates. A branch stays
                     // continuous even as it crosses a rotating corner.
                     float line = texture2D(ink, gl_FragCoord.xy / resolution).a;
-                    color = front ? blue : vec3(.02, .04, .55 + .13 * coords.y);
-                    color = mix(color, vec3(.21, .27, 1.), smoothstep(.35, .9, abs(side.y)));
-                    color = mix(color, vec3(1.), line * (front ? .96 : .53));
-                    color = mix(color, vec3(.58, .83, 1.), border * .72);
+                    if (lettering) {
+                        color = mix(accent, light, .07 * smoothstep(.15, 1., coords.y));
+                        if (!front) color = mix(color, detail, .65);
+                        color = mix(color, page, .26 * line + .22 * border);
+                    } else {
+                        float blend = smoothstep(0., 1., .75 * coords.y + .25 * (1. - coords.x));
+                        color = mix(face, light, blend);
+                        if (front) {
+                            // Fade the branches behind the type, keeping the edges visible.
+                            line *= mix(.24, 1., smoothstep(.12, .46, length(coords - .5)));
+                        } else {
+                            color = mix(face, accent, .56 - .27 * coords.y);
+                            color = mix(color, light, .32 * abs(side.y));
+                        }
+                        color = mix(color, glint, line * (front ? .84 : .52));
+                        color = mix(color, glint, border * .72);
+                    }
                 }
                 gl_FragColor = vec4(color, 1.);
             }
@@ -78,7 +110,7 @@ function surfaceMaterial(kind) {
     });
 }
 
-const blue = surfaceMaterial('blue');
+const panel = surfaceMaterial('panel');
 const paper = surfaceMaterial('paper');
 const objects = [];
 
@@ -89,7 +121,7 @@ function addObject(anchor, kind, index = 0) {
     const item = { anchor, kind, index, root, scene, lift: 0 };
     if (kind !== 'name') {
         item.face = anchor.firstElementChild;
-        item.mesh = new THREE.Mesh(box, kind === 'card' ? paper : blue);
+        item.mesh = new THREE.Mesh(box, kind === 'card' ? paper : panel);
         root.add(item.mesh);
     }
     objects.push(item);
@@ -227,11 +259,12 @@ function renderUI(renderer) {
 }
 
 function start() {
+    syncPalette();
     const forest = mountForestScene({
         canvas,
         maxPixelRatio: 1.5,
         transparent: true,
-        inkColor: 0x8c8cff,
+        inkColor: inkMat.color,
     });
     forest.scene.onAfterRender = renderUI;
 }

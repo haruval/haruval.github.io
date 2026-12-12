@@ -1,7 +1,6 @@
 :root {
-    --blue: #0000ff;
-    --white: #fff;
-    --ice: #88eafa;
+    --wash: color-mix(in srgb, var(--page) 82%, transparent);
+    --panel: linear-gradient(155deg, var(--light), var(--face));
     --frame: 14px;
     --gutter: clamp(1rem, 2.5vw, 2.75rem);
     --serif: "Zen Old Mincho", "Cormorant Garamond", Georgia, serif;
@@ -15,15 +14,15 @@
 body.site-page {
     min-width: 320px;
     margin: 0;
-    background: var(--white);
-    color: var(--blue);
+    background: var(--page);
+    color: var(--ink);
     font-family: var(--serif);
     overflow-x: hidden;
 }
 
 ::selection {
-    background: var(--blue);
-    color: var(--white);
+    background: var(--ink);
+    color: var(--page);
 }
 
 a {
@@ -32,7 +31,7 @@ a {
 }
 
 :is(a, .project-link):focus-visible {
-    outline: 2px solid var(--blue);
+    outline: 2px solid var(--ink);
     outline-offset: 6px;
 }
 
@@ -76,6 +75,7 @@ a {
 }
 
 .main-name {
+    color: var(--accent);
     font-size: min(6.15vw, 6.75rem);
     letter-spacing: 0.2em;
     line-height: 1.16;
@@ -99,8 +99,9 @@ a {
 
 .tagline {
     max-width: 42rem;
-    background: #ffffffad;
-    box-shadow: 0 0 14px 6px #ffffffad;
+    color: var(--detail);
+    background: var(--wash);
+    box-shadow: 0 0 14px 6px var(--wash);
 }
 
 /* HTML lays out the front faces and remains usable without WebGL. */
@@ -115,7 +116,8 @@ a {
 
 .forest-viewport {
     place-self: center end;
-    width: min(93.75%, max(255px, calc(100svh - (var(--frame) * 4) - (var(--gutter) * 2))));
+    width: 93.75%;
+    max-width: max(255px, calc(100svh - (var(--frame) * 4) - (var(--gutter) * 2)));
     margin: 0;
 }
 
@@ -123,7 +125,7 @@ a {
     display: grid;
     place-items: center;
     aspect-ratio: 1;
-    background: var(--blue);
+    background: var(--panel);
 }
 
 .forest-nav {
@@ -138,39 +140,37 @@ a {
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid currentColor;
-    background: #0000ff8a;
-    color: var(--ice);
-    font-weight: 400;
+    border: 1px solid color-mix(in srgb, currentColor 68%, transparent);
+    background: color-mix(in srgb, var(--paper) 40%, transparent);
+    color: var(--ink);
+    font-weight: 500;
     font-size: clamp(1rem, min(1.6vw, 3.5svh), 1.36rem);
     letter-spacing: 0.42em;
     text-indent: 0.42em;
     line-height: 1;
-    text-shadow: 0 0 4px blue, 0 0 9px blue;
-    transition: color 160ms ease, background-color 160ms ease, text-shadow 160ms ease;
+    transition: color 160ms ease, background-color 160ms ease;
 }
 
 :is(.forest-nav a, .back-link):is(:hover, :focus-visible, :active) {
-    border-color: var(--ice);
-    background: var(--ice);
-    color: var(--blue);
-    text-shadow: none;
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
 }
 
 :is(.forest-nav a, .back-link):focus-visible {
-    outline: 1px solid var(--ice);
+    outline: 1px solid var(--ink);
     outline-offset: 3px;
 }
 
 .subpage-forest-header {
     width: min(1120px, calc(100% - 6 * var(--gutter)));
     height: clamp(245px, 34svh, 380px);
-    margin: clamp(2.5rem, 6vw, 6rem) auto 0;
+    margin: clamp(5.5rem, 7.5vw, 7rem) auto 0;
 }
 
 .subpage-forest-header .prism-face {
     height: 100%;
-    background: var(--blue);
+    background: var(--panel);
 }
 
 .back-link {
@@ -192,7 +192,7 @@ a {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: white;
+    color: var(--ink);
     text-align: center;
 }
 
@@ -205,14 +205,9 @@ a {
     margin: 1.1rem 0 0;
 }
 
-.page-title, .about-subtitle {
-    background: #0000ffc9;
-    box-shadow: 0 0 12px 5px #0000ffc9;
-}
-
 .about-content .prism-face, .project {
-    background: white;
-    outline: 1px solid var(--blue);
+    background: var(--paper);
+    outline: 1px solid var(--accent);
 }
 
 /* The meshes take over the fills and lettering once ready. */
@@ -332,6 +327,7 @@ a {
 }
 
 .project h2 {
+    color: var(--accent);
     font-size: clamp(1.45rem, 2.75vw, 2.15rem);
     font-weight: 500;
     letter-spacing: 0.1em;
@@ -353,7 +349,8 @@ a {
     display: flex;
     align-items: baseline;
     gap: 1rem;
-    border-top: 1px solid #0000ff50;
+    border-top: 1px solid color-mix(in srgb, var(--ink) 32%, transparent);
+    color: var(--detail);
     padding-top: 1rem;
     font-family: var(--mono);
     font-size: 0.78rem;
@@ -377,7 +374,7 @@ a {
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--blue);
+    border: 1px solid var(--ink);
     transition: background-color 160ms ease, color 160ms ease;
     gap: 0.7rem;
     min-height: 54px;
@@ -389,13 +386,13 @@ a {
 }
 
 .project-page-link, .github-project-link:is(:hover, :focus-visible) {
-    background-color: var(--blue);
-    color: white;
+    background-color: var(--ink);
+    color: var(--paper);
 }
 
 .project-page-link:is(:hover, :focus-visible) {
-    background-color: var(--ice);
-    color: var(--blue);
+    background-color: var(--light);
+    color: var(--ink);
 }
 
 .github-project-link svg {
@@ -445,6 +442,7 @@ a {
 
     .forest-viewport {
         width: 100%;
+        justify-self: center;
     }
 
     .forest-nav {
