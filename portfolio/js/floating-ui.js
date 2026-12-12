@@ -1,8 +1,8 @@
 import * as THREE from '/portfolio/vendor/three/three.module.js';
 import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
 import { inkMat } from '/fun/forest/js/builders.js';
-import { makeLettering } from './lettering.js?v=3';
-import { jellyBox, jellyMaterial } from './jelly.js?v=6';
+import { makeLettering, animateLetters } from './lettering.js?v=4';
+import { jellyBox, jellyMaterial } from './jelly.js?v=7';
 
 const canvas = document.querySelector('.forest-canvas-page');
 const mainName = document.querySelector('.main-name');
@@ -10,13 +10,22 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const canHover = matchMedia('(any-hover: hover)');
 const pointer = new THREE.Vector2();
 const target = new THREE.Vector2();
+const cursor = new THREE.Vector2(Infinity, Infinity);
 
 window.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch') return;
+    if (event.pointerType === 'touch') {
+        cursor.set(Infinity, Infinity);
+        return;
+    }
+    cursor.set(event.clientX, event.clientY);
     target.set(2 * event.clientX / innerWidth - 1, 2 * event.clientY / innerHeight - 1);
 });
-document.documentElement.addEventListener('pointerleave', () => target.set(0, 0));
-window.addEventListener('blur', () => target.set(0, 0));
+function clearPointer() {
+    target.set(0, 0);
+    cursor.set(Infinity, Infinity);
+}
+document.documentElement.addEventListener('pointerleave', clearPointer);
+window.addEventListener('blur', clearPointer);
 
 // A box's origin is the center of its front face. Its interactive HTML
 // shares this plane, so browser hit testing follows the projected surface.
@@ -226,10 +235,20 @@ function pose(item, rect, time, dt) {
     const { x, y } = pointer;
     const { width, height } = rect;
     const small = innerWidth <= 820;
-    const active = kind === 'name'
-        ? canHover.matches && item.anchor.matches(':hover')
-        : item.anchor.matches(':hover, :focus-within');
-    item.lift = reduced.matches ? 0 : THREE.MathUtils.damp(item.lift, active ? 1 : 0, kind === 'name' ? 9 : 5, dt);
+    if (kind === 'name') {
+        // Use unsmoothed pointer coordinates in the lettering's local em units.
+        item.distance = width * 12;
+        if (!item.letters) return;
+        const em = parseFloat(getComputedStyle(item.anchor).fontSize);
+        item.letters.scale.setScalar(em);
+        root.position.x = -width * .02;
+        animateLetters(item.letters,
+            (cursor.x - rect.left - width / 2 - root.position.x) / em,
+            (rect.top + height / 2 - cursor.y) / em, dt, reduced.matches);
+        return;
+    }
+    const active = item.anchor.matches(':hover, :focus-within');
+    item.lift = reduced.matches ? 0 : THREE.MathUtils.damp(item.lift, active ? 1 : 0, 5, dt);
     const wave = reduced.matches ? 0 : Math.sin(time * 0.94 + index * 1.8);
     const lift = item.lift;
 
@@ -245,13 +264,6 @@ function pose(item, rect, time, dt) {
         item.mesh.material.uniforms.menuLayout.value.set(first.mesh.scale.x, first.mesh.scale.y, pitch, first.layoutY);
     } else if (kind === 'track') {
         posePicker(item, rect);
-    } else if (kind === 'name') {
-        // Keep the type square to the camera until a pointer crosses a line.
-        const mouseX = (x + 1) * innerWidth / 2;
-        const across = THREE.MathUtils.clamp(2 * (mouseX - rect.left) / width - 1, -1, 1);
-        root.rotation.set(-0.13 * lift, 0.16 * across * lift, 0, 'ZYX');
-        root.position.set(-width * 0.02, 3 * lift, width * 0.2 * lift);
-        item.distance = width * 12;
     } else if (kind === 'header') {
         const depth = Math.min(width * 0.14, 110);
         item.mesh.scale.set(width, height, depth);
@@ -280,7 +292,6 @@ function pose(item, rect, time, dt) {
         const scale = kind === 'menu' ? (small ? .93 : .87) : 1;
         root.scale.set(scale * (1 + spring), scale / (1 + spring), scale);
     }
-    if (item.letters) item.letters.scale.setScalar(parseFloat(getComputedStyle(item.anchor).fontSize));
 }
 
 // Use a local vanishing point for each object, matching CSS perspective

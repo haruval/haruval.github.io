@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, ShaderMaterial } from '/portfolio/vendor/three/three.module.js';
+import { BoxGeometry, Color, ShaderMaterial, Vector3 } from '/portfolio/vendor/three/three.module.js';
 
 // Subdivide each face so the corners can roll smoothly onto the sides.
 // The vertex shader sizes the fillet in layout pixels as the panel resizes.
@@ -11,7 +11,7 @@ const vertexShader = `
     void main() {
         vec3 p = position;
         #ifdef LETTERS
-            point = position;
+            point = 2. * position / dimensions;
             surface = normal;
             viewNormal = normalMatrix * normal;
         #elif defined(BEAD)
@@ -71,7 +71,6 @@ const fragmentShader = `
         return pow(max(dot(n, normalize(h)), 0.), sharpness);
     }
 
-    #ifndef LETTERS
     // Small pockets of air suspended inside the gel, with a lit lower rim.
     float bubbles(vec2 uv) {
         vec2 cell = floor(uv);
@@ -85,7 +84,6 @@ const fragmentShader = `
         float spark = 1. - smoothstep(.10, .46, length(offset / radius - vec2(-.28, .39)));
         return ring * (.14 + .50 * smoothstep(.36, .92, d) + .72 * spark);
     }
-    #endif
 
     void main() {
         vec3 n = normalize(viewNormal);
@@ -98,97 +96,98 @@ const fragmentShader = `
         vec3 color;
         float opacity = 1.;
 
+        float side = 1. - smoothstep(.25, 1., local.z);
+        float height = .5 + .5 * point.y;
         #ifdef LETTERS
-            // Diffuse candy center, deeper edges and a bright reflection in each stroke.
-            float top = .5 + .5 * cos(5.93 * point.y + 2.1);
-            color = mix(accent, face, .12 + .28 * top + .16 * n.y);
-            color *= 1. - .44 * grazing;
-            color = mix(color, light, .46 * pow(max(-n.y, 0.), 4.));
-            float gleam = .52 * shine(n, key, 10.) + .95 * shine(n, key, 72.)
-                        + .74 * shine(n, v + vec3(-.85, .1, .25), 64.)
-                        + .84 * shine(n, v + vec3(-.12, .96, .22), 56.)
-                        + .26 * shine(n, fill, 26.);
-            color = mix(color, vec3(1.), min(.98, gleam + .50 * pow(grazing, 4.)));
-            color = mix(color, page, .08 * texture2D(ink, screen).a);
+            float edge = length(local.xy);
+        #elif defined(BEAD)
+            float edge = length(point.xy);
         #else
-            float side = 1. - smoothstep(.25, 1., local.z);
-            float height = .5 + .5 * point.y;
-            #ifdef BEAD
-                float edge = length(point.xy);
-            #else
-                float edge = max(abs(point.x), abs(point.y));
-            #endif
-            float rim = smoothstep(.62, 1., edge);
-            float depth = .08 + .32 * rim + .24 * side;
+            float edge = max(abs(point.x), abs(point.y));
+        #endif
+        float rim = smoothstep(.62, 1., edge);
+        float depth = .08 + .32 * rim + .24 * side;
 
-            // Let light pool toward the bottom, with denser color at the edges.
-            color = mix(face, light, smoothstep(.18, 1.25, height - .12 * point.x));
-            color = mix(color, accent, depth);
-            color = mix(color, page, .20 * (1. - rim));
-            color *= 1. - .20 * side;
-            float pool = smoothstep(.44, .99, -point.y) * (1. - .80 * abs(local.y));
-            color = mix(color, light, .67 * pool);
+        // Let light pool toward the bottom, with denser color at the edges.
+        color = mix(face, light, smoothstep(.18, 1.25, height - .12 * point.x));
+        color = mix(color, accent, depth);
+        color = mix(color, page, .20 * (1. - rim));
+        color *= 1. - .20 * side;
+        float pool = smoothstep(.44, .99, -point.y) * (1. - .80 * abs(local.y));
+        color = mix(color, light, .67 * pool);
 
-            // Bend the existing forest image through the curved surface.
-            vec3 ray = refract(-v, n, .74);
-            vec2 shift = (ray.xy + v.xy) * vec2(resolution.y / resolution.x, 1.);
-            float line = texture2D(ink, screen + .09 * shift).a;
-            float clearEdge = smoothstep(.32, .94, length(point.xy));
-            color = mix(color, glint, line * (.10 + .52 * clearEdge));
+        #ifdef LETTERS
+            // Keep the strokes legible against the pastel forest.
+            color = mix(color, accent, .66 + .12 * rim - .13 * point.y);
+            color *= 1. - .45 * grazing;
+            color = mix(color, light, .46 * pow(max(-n.y, 0.), 4.));
+        #endif
 
-            vec2 uv = point.xy * dimensions.xy / sqrt(dimensions.x * dimensions.y);
-            float air = bubbles(uv * 3.7 + vec2(.76, .13) * point.z + .6 * v.xy);
-            color = mix(color, vec3(1.), air * clearEdge * smoothstep(.68, .99, local.z));
+        // Bend the existing forest image through the curved surface.
+        vec3 ray = refract(-v, n, .74);
+        vec2 shift = (ray.xy + v.xy) * vec2(resolution.y / resolution.x, 1.);
+        float line = texture2D(ink, screen + .09 * shift).a;
+        float clearEdge = smoothstep(.32, .94, length(point.xy));
+        color = mix(color, glint, line * (.10 + .52 * clearEdge));
 
-            // A soft white perimeter, curved reflections and narrow glints.
-            float fresnel = pow(grazing, 3.);
-            float gloss = .32 * shine(n, key, 18.) * rim + .15 * shine(n, fill, 14.);
-            gloss += .88 * shine(n, key, 154.) * (1. - smoothstep(.06, .74, abs(point.x + .34)));
-            gloss += .84 * shine(n, fill, 148.) * (1. - smoothstep(.14, .83, abs(point.y - .28)));
+        vec2 uv = point.xy * dimensions.xy / sqrt(dimensions.x * dimensions.y);
+        float air = bubbles(uv * 3.7 + vec2(.76, .13) * point.z + .6 * v.xy);
+        color = mix(color, vec3(1.), air * clearEdge * smoothstep(.68, .99, local.z));
 
-            // Narrow reflections wrap around the bevels and taper at their ends.
-            float bevel = local.z + .06 * n.x;
-            float arc = 1. - smoothstep(.02, .10, abs(bevel - .76));
-            float upper = 1. - smoothstep(.13, .44, distance(point.xy, vec2(-.74, .82)));
-            float lower = 1. - smoothstep(.18, .72, distance(point.xy, vec2(.66, -.84)));
-            gloss += arc * (.94 * upper + .62 * lower);
-            gloss += .37 * pow(max(-local.y, 0.), 2.) * (1. - smoothstep(.2, .98, abs(point.x)));
-            #ifdef TRANSLUCENT
-                opacity = min(1., baseOpacity + .24 * rim + .22 * side + .66 * gloss + fresnel + .24 * air);
-            #endif
-            #ifdef CAP
-                // A saturated center under the white label, with light caught in the edges.
-                vec3 tint = mix(face * .58, accent * .86, smoothstep(.3, .8, page.g));
-                float border = smoothstep(.48, .98, edge);
-                color = mix(tint, color, .07 + .43 * border + .14 * pool + .10 * lift);
-                color *= 1. - .32 * side;
-                gloss *= .06 + (.94 + .37 * lift) * border;
-            #endif
-            #ifdef FROSTED
-                // Preserve the glossy rim while diffusing lines behind longer copy.
-                vec2 inset = (1. - abs(point.xy)) * dimensions.xy * .5;
-                float feather = min(52., .14 * min(dimensions.x, dimensions.y));
-                float frost = smoothstep(.04 * feather, feather, min(inset.x, inset.y));
-                color = mix(color, paper, .79 * frost);
-                gloss *= 1. - .94 * frost;
-            #endif
-            color = mix(color, vec3(1.), min(.98, gloss + .84 * fresnel));
-            #ifdef MENU
-                // Repeat one soft shadow at the measured spacing of the HTML links.
-                vec2 p = (point.xy * .5 - vec2(.028, -.016)) * dimensions.xy;
-                float pitch = menuLayout.z;
-                float row = clamp((floor(p.y / pitch) + .5) * pitch, -menuLayout.w, menuLayout.w);
-                vec2 d = abs(p - vec2(0., row)) - .5 * menuLayout.xy;
-                float radius = .36 * menuLayout.y;
-                float dist = length(max(d + radius, 0.)) - radius;
-                color *= .77 + .23 * smoothstep(-.14, .23, dist / menuLayout.y);
-            #endif
-            #ifdef HAS_CAP
-                // A soft contact shadow on the header just below the smaller jelly.
-                vec2 corner = (vec2(1. + point.x, 1. - point.y) * dimensions.xy - capSize.xy) * .5;
-                vec2 d = abs(corner - vec2(4., 3.)) - capSize.xy * .5 + 17.;
-                color *= .76 + .24 * smoothstep(8., 32., length(max(d, 0.)));
-            #endif
+        // A soft white perimeter, curved reflections and narrow glints.
+        float fresnel = pow(grazing, 3.);
+        float gloss = .32 * shine(n, key, 18.) * rim + .15 * shine(n, fill, 14.);
+        gloss += .88 * shine(n, key, 154.) * (1. - smoothstep(.06, .74, abs(point.x + .34)));
+        gloss += .84 * shine(n, fill, 148.) * (1. - smoothstep(.14, .83, abs(point.y - .28)));
+
+        // Narrow reflections wrap around the bevels and taper at their ends.
+        float bevel = local.z + .06 * n.x;
+        float arc = 1. - smoothstep(.02, .10, abs(bevel - .76));
+        float upper = 1. - smoothstep(.13, .44, distance(point.xy, vec2(-.74, .82)));
+        float lower = 1. - smoothstep(.18, .72, distance(point.xy, vec2(.66, -.84)));
+        gloss += arc * (.94 * upper + .62 * lower);
+        gloss += .37 * pow(max(-local.y, 0.), 2.) * (1. - smoothstep(.2, .98, abs(point.x)));
+        #ifdef LETTERS
+            // The broad window follows every curve of the inflated strokes.
+            gloss += .23 * shine(n, key, 12.) + .83 * shine(n, key, 68.)
+                   + .76 * shine(n, v + vec3(-.91, .09, .18), 76.)
+                   + .78 * shine(n, v + vec3(-.09, 1., .16), 68.);
+        #endif
+        #ifdef TRANSLUCENT
+            opacity = min(1., baseOpacity + .24 * rim + .22 * side + .66 * gloss + fresnel + .24 * air);
+        #endif
+        #ifdef CAP
+            // A saturated center under the white label, with light caught in the edges.
+            vec3 tint = mix(face * .58, accent * .86, smoothstep(.3, .8, page.g));
+            float border = smoothstep(.48, .98, edge);
+            color = mix(tint, color, .07 + .43 * border + .14 * pool + .10 * lift);
+            color *= 1. - .32 * side;
+            gloss *= .06 + (.94 + .37 * lift) * border;
+        #endif
+        #ifdef FROSTED
+            // Preserve the glossy rim while diffusing lines behind longer copy.
+            vec2 inset = (1. - abs(point.xy)) * dimensions.xy * .5;
+            float feather = min(52., .14 * min(dimensions.x, dimensions.y));
+            float frost = smoothstep(.04 * feather, feather, min(inset.x, inset.y));
+            color = mix(color, paper, .79 * frost);
+            gloss *= 1. - .94 * frost;
+        #endif
+        color = mix(color, vec3(1.), min(.98, gloss + .84 * fresnel));
+        #ifdef MENU
+            // Repeat one soft shadow at the measured spacing of the HTML links.
+            vec2 p = (point.xy * .5 - vec2(.028, -.016)) * dimensions.xy;
+            float pitch = menuLayout.z;
+            float row = clamp((floor(p.y / pitch) + .5) * pitch, -menuLayout.w, menuLayout.w);
+            vec2 d = abs(p - vec2(0., row)) - .5 * menuLayout.xy;
+            float radius = .36 * menuLayout.y;
+            float dist = length(max(d + radius, 0.)) - radius;
+            color *= .77 + .23 * smoothstep(-.14, .23, dist / menuLayout.y);
+        #endif
+        #ifdef HAS_CAP
+            // A soft contact shadow on the header just below the smaller jelly.
+            vec2 corner = (vec2(1. + point.x, 1. - point.y) * dimensions.xy - capSize.xy) * .5;
+            vec2 d = abs(corner - vec2(4., 3.)) - capSize.xy * .5 + 17.;
+            color *= .76 + .24 * smoothstep(8., 32., length(max(d, 0.)));
         #endif
         gl_FragColor = vec4(color, opacity);
     }
@@ -211,7 +210,10 @@ export function jellyMaterial(uniforms, kind) {
             accent: { value: new Color(.77, .78, .88) },
         });
     }
-    if (kind === 'name') defines.LETTERS = 1;
+    if (kind === 'name') {
+        defines.LETTERS = 1;
+        uniforms.dimensions = { value: new Vector3(.64, .88, .23) };
+    }
     if (kind === 'cap') defines.CAP = 1;
     if (kind === 'menu') defines.MENU = 1;
     if (kind === 'bio' || kind === 'card') defines.FROSTED = 1;
