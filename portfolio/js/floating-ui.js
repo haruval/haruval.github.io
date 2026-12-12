@@ -1,7 +1,8 @@
 import * as THREE from '/portfolio/vendor/three/three.module.js';
 import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
 import { inkMat } from '/fun/forest/js/builders.js';
-import { makeLettering } from './lettering.js';
+import { makeLettering } from './lettering.js?v=2';
+import { jellyBox, jellyMaterial } from './jelly.js';
 
 const canvas = document.querySelector('.forest-canvas-page');
 const mainName = document.querySelector('.main-name');
@@ -28,7 +29,7 @@ const resolution = { value: new THREE.Vector2() };
 
 // Share the palette across all materials, including the asynchronously loaded name.
 const palette = {};
-for (const key of ['light', 'face', 'accent', 'paper', 'detail', 'page', 'glint']) {
+for (const key of ['light', 'face', 'accent', 'paper', 'page', 'glint']) {
     palette[key] = { value: new THREE.Color() };
 }
 
@@ -44,84 +45,40 @@ function syncPalette() {
 
 document.addEventListener('themechange', syncPalette);
 
-function surfaceMaterial(kind) {
-    return new THREE.ShaderMaterial({
-        uniforms: {
-            ink, resolution, ...palette,
-            card: { value: kind === 'paper' },
-            lettering: { value: kind === 'name' },
-        },
-        vertexShader: `
-            varying vec2 coords;
-            varying vec3 side;
-            uniform bool lettering;
-            void main() {
-                coords = lettering ? vec2(.5, .5 + .4 * position.y) : uv;
-                side = normal;
-                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-            }
-        `,
-        fragmentShader: `
-            varying vec2 coords;
-            varying vec3 side;
-            uniform sampler2D ink;
-            uniform vec2 resolution;
-            uniform vec3 light, face, accent, paper, detail, page, glint;
-            uniform bool card;
-            uniform bool lettering;
-            void main() {
-                vec2 distancePx = min(coords, 1. - coords) / max(fwidth(coords), vec2(0.00001));
-                float border = 1. - smoothstep(0.4, 1.4, min(distancePx.x, distancePx.y));
-                // The letters have a curved bevel in place of a box's straight rim.
-                if (lettering) {
-                    float z = abs(side.z);
-                    border = smoothstep(0., .4, z) * (1. - smoothstep(.8, 1., z));
-                }
-                bool front = side.z > 0.5;
-                vec3 color;
-                if (card) {
-                    color = front ? paper : mix(face, paper, .22 + .46 * coords.y);
-                    color = mix(color, accent, border * .76);
-                } else {
-                    // Read the walk in screen coordinates. A branch stays
-                    // continuous even as it crosses a rotating corner.
-                    float line = texture2D(ink, gl_FragCoord.xy / resolution).a;
-                    if (lettering) {
-                        color = mix(accent, light, .07 * smoothstep(.15, 1., coords.y));
-                        if (!front) color = mix(color, detail, .65);
-                        color = mix(color, page, .26 * line + .22 * border);
-                    } else {
-                        float blend = smoothstep(0., 1., .75 * coords.y + .25 * (1. - coords.x));
-                        color = mix(face, light, blend);
-                        if (front) {
-                            // Fade the branches behind the type, keeping the edges visible.
-                            line *= mix(.24, 1., smoothstep(.12, .46, length(coords - .5)));
-                        } else {
-                            color = mix(face, accent, .56 - .27 * coords.y);
-                            color = mix(color, light, .32 * abs(side.y));
-                        }
-                        color = mix(color, glint, line * (front ? .84 : .52));
-                        color = mix(color, glint, border * .72);
-                    }
-                }
-                gl_FragColor = vec4(color, 1.);
-            }
-        `,
-    });
-}
-
-const panel = surfaceMaterial('panel');
-const paper = surfaceMaterial('paper');
+const panel = jellyMaterial({ ink, resolution, ...palette });
+const paper = new THREE.ShaderMaterial({
+    uniforms: palette,
+    vertexShader: `
+        varying vec2 coords;
+        varying vec3 side;
+        void main() {
+            coords = uv;
+            side = normal;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        }
+    `,
+    fragmentShader: `
+        varying vec2 coords;
+        varying vec3 side;
+        uniform vec3 face, paper, accent;
+        void main() {
+            vec2 distancePx = min(coords, 1. - coords) / max(fwidth(coords), vec2(.00001));
+            float border = 1. - smoothstep(.4, 1.4, min(distancePx.x, distancePx.y));
+            vec3 color = side.z > .5 ? paper : mix(face, paper, .22 + .46 * coords.y);
+            gl_FragColor = vec4(mix(color, accent, border * .76), 1.);
+        }
+    `,
+});
 const objects = [];
 
 function addObject(anchor, kind, index = 0) {
     const scene = new THREE.Scene();
     const root = new THREE.Group();
     scene.add(root);
-    const item = { anchor, kind, index, root, scene, lift: 0 };
+    const item = { anchor, kind, index, root, scene, lift: 0, active: false, contactTime: -2 };
     if (kind !== 'name') {
         item.face = anchor.firstElementChild;
-        item.mesh = new THREE.Mesh(box, kind === 'card' ? paper : panel);
+        item.mesh = kind === 'card' ? new THREE.Mesh(box, paper) : new THREE.Mesh(jellyBox, panel);
         root.add(item.mesh);
     }
     objects.push(item);
@@ -129,10 +86,11 @@ function addObject(anchor, kind, index = 0) {
 }
 
 const prism = addObject(document.querySelector('.forest-viewport, .subpage-forest-header'), mainName ? 'menu' : 'header');
+panel.uniforms.dimensions = { value: prism.mesh.scale };
 const nameObject = mainName ? addObject(mainName, 'name') : null;
 
 if (nameObject) {
-    makeLettering(mainName, surfaceMaterial('name')).then(mesh => {
+    makeLettering(mainName, jellyMaterial({ ink, resolution, ...palette }, true)).then(mesh => {
         nameObject.letters = mesh;
         nameObject.root.add(mesh);
     }).catch(error => console.warn('Using the HTML heading', error));
@@ -169,7 +127,6 @@ function pose(item, rect, time, dt) {
     if (kind === 'menu') {
         const depth = width * (small ? 0.19 : 0.26);
         item.mesh.scale.set(width, height, depth);
-        root.scale.setScalar(small ? 0.93 : 0.87);
         root.position.set(-depth * 0.24 + 4 * x, 5 + 6 * wave + 4 * lift - 4 * y, lift * 14);
         root.rotation.set(-0.21 + y * 0.08, (small ? -0.41 : -0.51) + x * 0.1 + 0.025 * wave, 0.035, 'ZYX');
         item.distance = 3.5 * width;
@@ -196,6 +153,17 @@ function pose(item, rect, time, dt) {
         item.distance = Math.max(2400, width * 5);
     }
 
+    if (kind !== 'card') {
+        // A brief, volume-preserving squeeze. The HTML buttons share this transform.
+        if (active !== item.active) {
+            item.active = active;
+            item.contactTime = time;
+        }
+        const age = time - item.contactTime;
+        const spring = reduced.matches || age > 1 ? 0 : .018 * Math.sin(21 * age) * Math.exp(-6 * age);
+        const scale = kind === 'menu' ? (small ? .93 : .87) : 1;
+        root.scale.set(scale * (1 + spring), scale / (1 + spring), scale);
+    }
     if (item.letters) item.letters.scale.setScalar(parseFloat(getComputedStyle(item.anchor).fontSize));
 }
 

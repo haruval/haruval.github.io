@@ -32,9 +32,10 @@ export async function makeLettering(heading, nameMaterial) {
     const geometry = new ExtrudeGeometry(shapes, {
         depth: unitsPerEm * 0.2,
         curveSegments: 6,
-        bevelThickness: 6,
-        bevelSize: 7,
-        bevelSegments: 2,
+        bevelThickness: 28,
+        bevelSize: 27,
+        bevelOffset: -4,
+        bevelSegments: 6,
     });
     geometry.center();
     geometry.scale(1 / unitsPerEm, 1 / unitsPerEm, 1 / unitsPerEm);

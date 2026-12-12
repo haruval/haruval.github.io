@@ -101,7 +101,10 @@
         0 0 0 1px #fff9, 0 4px 10px -2px var(--shadow);
 }
 
-.theme-track i, .theme-jelly {
+.theme-track i {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
     --candy: color-mix(in srgb, var(--face) 68%, var(--accent));
     --rim: color-mix(in srgb, var(--accent) 52%, transparent);
     --glow: color-mix(in srgb, var(--light) 80%, white);
@@ -111,12 +114,6 @@
     box-shadow:
         inset 0 1px 2px #fffc, inset 1px -2px 3px var(--rim),
         0 2px 3px var(--shadow);
-}
-
-.theme-track i {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
 }
 
 .theme-track i::before {
@@ -132,15 +129,23 @@
 }
 
 .theme-jelly {
+    --tint: color-mix(in srgb, var(--face) 42%, transparent);
+    --rim: color-mix(in srgb, var(--accent) 38%, transparent);
     position: absolute;
     left: -2px;
     width: 48px;
     height: 44px;
     border-radius: 50% 50% 43% 43% / 60% 60% 40% 40%;
     translate: calc(var(--index) * var(--step)) 0;
+    /* Diffuse the moving bead through the shell while keeping the face sharp. */
+    backdrop-filter: blur(5px) saturate(145%);
+    background:
+        radial-gradient(ellipse 66% 40% at 50% 99%, #fffb, transparent 85%),
+        radial-gradient(ellipse at 42% 33%, #ffffff42, transparent 56%, var(--rim)),
+        linear-gradient(155deg, #ffffff5e, var(--tint) 48%, var(--rim));
     box-shadow:
-        inset 0 2px 3px #fffc, inset 0 -3px 5px var(--rim),
-        inset 0 0 0 1px #fff9, 0 3px 5px var(--shadow), 0 6px 11px -4px var(--rim);
+        inset 0 2px 4px #fffe, inset 0 -3px 6px var(--rim),
+        inset 0 0 0 1px #fffc, 0 3px 5px var(--shadow), 0 6px 11px -4px var(--rim);
     transition: translate 360ms cubic-bezier(.22, 1.32, .36, 1), scale 300ms cubic-bezier(.3, 1.8, .5, 1);
 }
 
