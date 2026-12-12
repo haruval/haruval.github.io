@@ -6,6 +6,7 @@ const canvas = document.querySelector('.forest-canvas-page');
 const heading = document.querySelector('h1');
 const home = heading.classList.contains('main-name');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const canHover = matchMedia('(any-hover: hover)');
 const pointer = new THREE.Vector2();
 const target = new THREE.Vector2();
 
@@ -131,28 +132,27 @@ function pose(item, rect, time, dt) {
     const { x, y } = pointer;
     const { width, height } = rect;
     const small = innerWidth <= 820;
-    const active = item.anchor.matches(':hover, :focus-within');
-    item.lift = reduced.matches ? 0 : THREE.MathUtils.damp(item.lift, active ? 1 : 0, 5, dt);
+    const active = kind === 'name'
+        ? canHover.matches && heading.matches(':hover')
+        : item.anchor.matches(':hover, :focus-within');
+    item.lift = reduced.matches ? 0 : THREE.MathUtils.damp(item.lift, active ? 1 : 0, kind === 'name' ? 9 : 5, dt);
     const wave = reduced.matches ? 0 : Math.sin(time * 0.94 + index * 1.8);
     const lift = item.lift;
-
-    if (kind === 'menu' || kind === 'name') {
-        // Mirror the two objects so their front faces turn toward each other.
-        const direction = kind === 'name' ? 1 : -1;
-        const yaw = (small ? 0.41 : 0.51) - 0.025 * wave;
-        root.rotation.set(-0.21 + y * 0.08, direction * yaw + x * 0.1, -direction * 0.035, 'ZYX');
-        root.position.set(4 * x, 6 * wave + 4 * lift - 4 * y, lift * 14);
-        item.distance = 3.5 * width;
-    }
 
     if (kind === 'menu') {
         const depth = width * (small ? 0.19 : 0.26);
         item.mesh.scale.set(width, height, depth);
         root.scale.setScalar(small ? 0.93 : 0.87);
-        root.position.x -= depth * 0.24;
-        root.position.y += 5;
+        root.position.set(-depth * 0.24 + 4 * x, 5 + 6 * wave + 4 * lift - 4 * y, lift * 14);
+        root.rotation.set(-0.21 + y * 0.08, (small ? -0.41 : -0.51) + x * 0.1 + 0.025 * wave, 0.035, 'ZYX');
+        item.distance = 3.5 * width;
     } else if (kind === 'name') {
-        root.position.x -= width * 0.04;
+        // Keep the type square to the camera until a pointer crosses a line.
+        const mouseX = (x + 1) * innerWidth / 2;
+        const across = THREE.MathUtils.clamp(2 * (mouseX - rect.left) / width - 1, -1, 1);
+        root.rotation.set(-0.13 * lift, 0.16 * across * lift, 0, 'ZYX');
+        root.position.set(-width * 0.02, 3 * lift, width * 0.2 * lift);
+        item.distance = width * 12;
     } else if (kind === 'header') {
         const depth = Math.min(width * 0.14, 110);
         item.mesh.scale.set(width, height, depth);

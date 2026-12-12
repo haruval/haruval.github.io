@@ -79,10 +79,13 @@ a {
     font-size: min(6.15vw, 6.75rem);
     letter-spacing: 0.2em;
     line-height: 1.16;
+    pointer-events: none;
 }
 
 .main-name span {
     display: block;
+    width: fit-content;
+    pointer-events: auto;
 }
 
 .tagline, .about-subtitle {
