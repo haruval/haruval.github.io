@@ -16,7 +16,11 @@ const vertexShader = `
             viewNormal = normalMatrix * normal;
         #else
             vec3 halfSize = dimensions * .5;
+        #ifdef CAP
+            float radius = .48 * dimensions.z;
+        #else
             float radius = min(.46 * dimensions.z, .14 * min(dimensions.x, dimensions.y));
+        #endif
             vec3 grid = position * 4.;
             vec3 core = clamp(grid, -1., 1.);
             surface = normalize(grid - core);
@@ -42,6 +46,9 @@ const fragmentShader = `
     uniform vec2 resolution;
     uniform vec3 dimensions;
     uniform vec3 light, face, accent, page, glint, paper;
+    #ifdef HAS_CAP
+        uniform vec3 capSize;
+    #endif
     varying vec3 point, surface, viewNormal, eye;
 
     // Highlights from a broad window and its brighter inner reflection.
@@ -126,6 +133,14 @@ const fragmentShader = `
             float lower = 1. - smoothstep(.18, .72, distance(point.xy, vec2(.66, -.84)));
             gloss += arc * (.94 * upper + .62 * lower);
             gloss += .37 * pow(max(-local.y, 0.), 2.) * (1. - smoothstep(.2, .98, abs(point.x)));
+            #ifdef CAP
+                // A saturated center under the white label, with light caught in the edges.
+                vec3 tint = mix(face * .58, accent * .86, smoothstep(.3, .8, page.g));
+                float border = smoothstep(.48, .98, edge);
+                color = mix(tint, color, .07 + .43 * border + .14 * pool);
+                color *= 1. - .32 * side;
+                gloss *= .06 + .94 * border;
+            #endif
             #ifdef FROSTED
                 // Preserve the glossy rim while diffusing lines behind longer copy.
                 vec2 inset = (1. - abs(point.xy)) * dimensions.xy * .5;
@@ -135,6 +150,12 @@ const fragmentShader = `
                 gloss *= 1. - .94 * frost;
             #endif
             color = mix(color, vec3(1.), min(.98, gloss + .84 * fresnel));
+            #ifdef HAS_CAP
+                // A soft contact shadow on the header just below the smaller jelly.
+                vec2 corner = (vec2(1. + point.x, 1. - point.y) * dimensions.xy - capSize.xy) * .5;
+                vec2 d = abs(corner - vec2(4., 3.)) - capSize.xy * .5 + 17.;
+                color *= .76 + .24 * smoothstep(8., 32., length(max(d, 0.)));
+            #endif
         #endif
         gl_FragColor = vec4(color, 1.);
     }
@@ -143,6 +164,7 @@ const fragmentShader = `
 export function jellyMaterial(uniforms, kind) {
     const defines = {};
     if (kind === 'name') defines.LETTERS = 1;
+    if (kind === 'cap') defines.CAP = 1;
     if (kind === 'bio' || kind === 'card') defines.FROSTED = 1;
     return new ShaderMaterial({
         uniforms,

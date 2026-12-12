@@ -2,7 +2,7 @@ import * as THREE from '/portfolio/vendor/three/three.module.js';
 import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
 import { inkMat } from '/fun/forest/js/builders.js';
 import { makeLettering } from './lettering.js?v=3';
-import { jellyBox, jellyMaterial } from './jelly.js?v=2';
+import { jellyBox, jellyMaterial } from './jelly.js?v=3';
 
 const canvas = document.querySelector('.forest-canvas-page');
 const mainName = document.querySelector('.main-name');
@@ -70,6 +70,13 @@ const paper = new THREE.ShaderMaterial({
 });
 const objects = [];
 
+function makeJelly(kind) {
+    const material = jellyMaterial({ ink, resolution, ...palette }, kind);
+    const mesh = new THREE.Mesh(jellyBox, material);
+    material.uniforms.dimensions = { value: mesh.scale };
+    return mesh;
+}
+
 function addObject(anchor, kind, index = 0) {
     const scene = new THREE.Scene();
     const root = new THREE.Group();
@@ -77,14 +84,18 @@ function addObject(anchor, kind, index = 0) {
     const item = { anchor, kind, index, root, scene, lift: 0, active: false, contactTime: -2 };
     if (kind !== 'name') {
         item.face = anchor.firstElementChild;
-        if (kind === 'photo') {
-            item.mesh = new THREE.Mesh(box, paper);
-        } else {
-            const material = jellyMaterial({ ink, resolution, ...palette }, kind);
-            item.mesh = new THREE.Mesh(jellyBox, material);
-            material.uniforms.dimensions = { value: item.mesh.scale };
-        }
+        item.mesh = kind === 'photo' ? new THREE.Mesh(box, paper) : makeJelly(kind);
         root.add(item.mesh);
+        const link = item.face.querySelector('.back-link');
+        if (link) {
+            const group = new THREE.Group();
+            const mesh = makeJelly('cap');
+            group.add(mesh);
+            root.add(group);
+            item.cap = { link, group, mesh, lift: 0 };
+            item.mesh.material.defines.HAS_CAP = 1;
+            item.mesh.material.uniforms.capSize = { value: mesh.scale };
+        }
     }
     objects.push(item);
     return item;
@@ -118,6 +129,22 @@ if (projects) {
     observer.observe(projects, { childList: true });
 }
 
+function poseCap(cap, rect, dt) {
+    const { group, link, mesh } = cap;
+    const width = link.offsetWidth;
+    const height = link.offsetHeight;
+    const depth = height * .76;
+    const active = link.matches(':focus-visible') || (canHover.matches && link.matches(':hover'));
+    const target = link.matches(':active') ? -.65 : active ? 1 : 0;
+    const lift = cap.lift = reduced.matches ? 0 : THREE.MathUtils.damp(cap.lift, target, 13, dt);
+
+    // Seat the back of the cap just inside the header's rounded corner.
+    mesh.scale.set(width, height, depth);
+    group.position.set((width - rect.width) / 2 + 2, (rect.height - height) / 2 + 2 + 3 * lift, depth - 5 + 9 * lift);
+    group.rotation.set(.06 + .09 * lift, .06, .04 + .055 * lift, 'ZYX');
+    group.scale.set(1 + .055 * lift, 1 + .085 * lift, 1 - .08 * lift);
+}
+
 function pose(item, rect, time, dt) {
     const { root, kind, index } = item;
     const { x, y } = pointer;
@@ -149,6 +176,7 @@ function pose(item, rect, time, dt) {
         root.position.set(-0.1 * depth, 4 * wave + 4 * lift, 0);
         root.rotation.set(-0.22 + y * 0.08, -0.24 + x * 0.09, 0.018, 'ZYX');
         item.distance = 3.8 * width;
+        if (item.cap) poseCap(item.cap, rect, dt);
     } else {
         const sign = index % 2 === 0 ? 1 : -1;
         const yaw = kind === 'bio' ? -0.27 : sign * 0.16;
@@ -187,6 +215,11 @@ function draw(renderer, item, rect, width, height) {
         css.copy(flipY).multiply(root.matrix).multiply(flipY);
         face.style.transform = 'perspective(' + distance + 'px) matrix3d(' + css.elements.join(',') + ')';
         if (!face.classList.contains('rendered-face')) face.classList.add('rendered-face');
+        if (item.cap) {
+            // The link inherits perspective and the header's transform from its parent.
+            css.copy(flipY).multiply(item.cap.group.matrix).multiply(flipY);
+            item.cap.link.style.transform = 'matrix3d(' + css.elements.join(',') + ')';
+        }
     }
     if (item.letters && !item.anchor.classList.contains('rendered-heading')) item.anchor.classList.add('rendered-heading');
 }
@@ -245,7 +278,10 @@ function start() {
 
 canvas.addEventListener('webglcontextlost', () => {
     mainName?.classList.remove('rendered-heading');
-    for (const { face } of objects) face?.classList.remove('rendered-face');
+    for (const { face, cap } of objects) {
+        face?.classList.remove('rendered-face');
+        if (cap) cap.link.style.removeProperty('transform');
+    }
 });
 
 start();

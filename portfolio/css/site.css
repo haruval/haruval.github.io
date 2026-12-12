@@ -263,6 +263,30 @@ a {
     outline: none;
 }
 
+.subpage-forest-header .rendered-face {
+    transform-style: preserve-3d;
+}
+
+/* Start at the same origin as the header's child mesh. */
+.subpage-forest-header .rendered-face .back-link {
+    inset: 0;
+    margin: auto;
+    width: 6.25rem;
+    height: 3rem;
+    padding: 0;
+    border-radius: 1.125rem;
+    background: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    color: white;
+    text-shadow: 0 1px 2px #210d334d;
+    transition: none;
+}
+
+.rendered-face .back-link::before {
+    content: none;
+}
+
 .main-name.rendered-heading {
     color: transparent;
 }
