@@ -16,12 +16,12 @@
     <meta name="twitter:image" content="https://1haru.com/og.png">
     <title>Ari Gladstone - About</title>
     <link rel="icon" type="image/png" href="/favicon.png">
-    <script src="/portfolio/js/themes.js?v=4"></script>
+    <script src="/portfolio/js/themes.js?v=5"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Zen+Old+Mincho:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/portfolio/css/themes.css?v=6">
-    <link rel="stylesheet" href="/portfolio/css/site.css?v=20261212-07">
+    <link rel="stylesheet" href="/portfolio/css/site.css?v=20261212-12">
 </head>
 <body class="site-page about-page subpage-page">
     <div class="site-shell" id="reading-pane">
@@ -70,15 +70,15 @@
     <div class="forest-viewport fold-menu">
         <div class="prism-face">
             <nav class="forest-nav" aria-label="site">
-                <a class="key-back" href="/">&larr; back</a>
+                <a class="corner key-back" href="/">&larr; back</a>
                 <a class="key-next" href="/projects/">projects</a>
-                <button class="key-up" type="button" aria-label="Scroll up" aria-controls="reading-pane"></button>
-                <button class="key-down" type="button" aria-label="Scroll down" aria-controls="reading-pane"></button>
+                <div class="joystick" role="scrollbar" tabindex="0" aria-controls="reading-pane"
+                     aria-label="Scroll page" aria-orientation="vertical" aria-valuenow="0"></div>
             </nav>
         </div>
     </div>
     <canvas class="forest-canvas-page" id="about-forest-scene" aria-hidden="true"></canvas>
 
-    <script type="module" src="/portfolio/js/floating-ui.js?v=11"></script>
+    <script type="module" src="/portfolio/js/floating-ui.js?v=12"></script>
 </body>
 </html>

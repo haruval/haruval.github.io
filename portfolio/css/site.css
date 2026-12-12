@@ -682,13 +682,13 @@ a {
     }
 }
 
-/* In laptop posture the hinge can be off-center or have a physical gap. */
-@media (vertical-viewport-segments: 2) {
-    :root {
-        --upper-pane: env(viewport-segment-height 0 0, 50dvh);
-        --lower-top: env(viewport-segment-top 0 1, 50dvh);
-        --lower-pane: min(env(viewport-segment-height 0 1, 50dvh), calc(100dvh - var(--lower-top)));
-    }
+/* Only an iPhone in laptop posture gets the two-pane controls. */
+:where(html.duo-laptop) {
+    --upper-pane: env(viewport-segment-height 0 0, 50dvh);
+    --lower-top: env(viewport-segment-top 0 1, 50dvh);
+    --lower-pane: min(env(viewport-segment-height 0 1, 50dvh), calc(100dvh - var(--lower-top)));
+    --deck-gap: clamp(22px, calc(var(--lower-pane) * .09), 36px);
+    --deck-height: calc(var(--lower-pane) - 2 * var(--deck-gap) - env(safe-area-inset-bottom, 0px));
 
     body.site-page {
         height: 100dvh;
@@ -746,11 +746,11 @@ a {
         display: block;
         position: fixed;
         z-index: 600;
-        top: calc(var(--lower-top) + 10px);
-        left: 2%;
-        width: 96%;
+        top: calc(var(--lower-top) + var(--deck-gap));
+        left: 6%;
+        width: 88%;
         max-width: none;
-        height: calc(var(--lower-pane) - 22px - env(safe-area-inset-bottom, 0px));
+        height: var(--deck-height);
     }
 
     .forest-viewport .prism-face {
@@ -760,67 +760,93 @@ a {
     }
 
     .site-page .theme-picker {
-        top: calc(var(--lower-top) + 21px);
+        top: calc(var(--lower-top) + var(--deck-gap) + 11px);
         left: 50%;
     }
 
     .forest-nav {
-        --start: clamp(74px, 28%, 88px);
-        --space: calc(100% - var(--start));
+        --cap: clamp(48px, calc(var(--deck-height) * .22), 76px);
+        --overhang: calc(var(--cap) * -.19);
+        --side: max(-4cqw, calc(var(--cap) * -.28));
+        --row: max(70px, 31%);
     }
 
     .forest-nav > * {
-        top: var(--start);
-        width: 27%;
-        height: calc(var(--space) * .52);
+        width: 25%;
+        height: calc(100% - var(--row) - var(--cap));
         border-radius: 3cqw;
-        font-size: clamp(1rem, 3cqw, 2rem);
+        font-size: clamp(1rem, 3.2cqw, 2rem);
         letter-spacing: .12em;
         text-indent: .12em;
     }
 
-    .key-about, .key-twitter { left: 4%; }
-    .key-projects, .key-youtube { left: 34.5%; }
-    .key-github, .key-twitch { left: 69%; }
-    .forest-nav .key-projects { width: 31%; }
+    .key-about, .key-projects, .key-github { top: var(--row); }
+    .key-about { left: 6%; }
+    .forest-nav .key-projects { left: 34.5%; width: 31%; }
+    .key-github { left: 69%; }
 
     .forest-nav .corner {
-        top: auto;
-        bottom: calc(var(--space) * .10);
-        width: 27%;
-        height: calc(var(--space) * .28);
-        min-height: 44px;
+        width: calc(var(--cap) * 1.18);
+        height: var(--cap);
+        border-radius: calc(var(--cap) * .34);
     }
 
-    .forest-nav .key-youtube { width: 31%; }
+    .key-twitter, .key-back { top: var(--overhang); }
+    .key-youtube, .key-twitch { bottom: var(--overhang); }
+    .key-twitter, .key-youtube, .key-back { left: var(--side); }
+    .key-twitch { right: var(--side); }
 
-    .fold-menu .forest-nav > * {
-        height: calc(var(--space) * .84);
-        width: 27%;
+    .forest-nav .key-back {
+        width: clamp(96px, 14cqw, 132px);
+        font: 600 clamp(.8rem, 1.7cqw, 1rem)/1 var(--mono);
     }
 
-    .key-back { left: 4%; }
-    .key-next { left: 34%; }
-    .fold-menu .forest-nav button { width: 14.5%; }
-    .key-up { left: 64%; }
-    .key-down { left: 81.5%; }
-
-    .fold-menu button::before {
-        content: "";
-        width: .8em;
-        height: .8em;
-        border: solid currentColor;
-        border-width: .15em .15em 0 0;
-        transform: translateY(20%) rotate(-45deg);
+    .forest-nav .key-next {
+        left: 8%;
+        top: var(--row);
+        width: 37%;
+        height: 48%;
     }
 
-    .fold-menu .key-down::before {
-        transform: translateY(-20%) rotate(135deg);
+    .forest-nav .joystick {
+        --diameter: min(31cqw, calc(var(--deck-height) * .73));
+        width: var(--diameter);
+        height: var(--diameter);
+        left: calc(75% - var(--diameter) / 2);
+        top: calc(55% - var(--diameter) / 2);
+        border-radius: 50%;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
     }
 
-    @container (max-width: 580px) {
+    .joystick:active { cursor: grabbing; }
+
+    @media (max-width: 820px) {
+        .forest-nav .joystick {
+            --diameter: min(30cqw, calc(var(--deck-height) - 92px));
+            top: calc(50% + 23px - var(--diameter) / 2);
+        }
+    }
+
+    /* Leave a full row for the theme picker when it no longer fits beside the cap. */
+    @media (max-width: 580px) {
+        .site-page .theme-picker { top: calc(var(--lower-top) + var(--deck-gap) + 51px); }
+        .forest-nav { --row: 108px; --cap: 46px; }
         .forest-nav > * { letter-spacing: .04em; text-indent: .04em; }
-        .fold-menu .forest-nav > * { font-size: clamp(.86rem, 4.4cqw, 1.25rem); }
+        .forest-nav .key-next {
+            left: 5%;
+            top: calc(var(--row) + (100% - var(--row)) * .06);
+            width: 41%;
+            height: calc((100% - var(--row)) * .78);
+            font-size: clamp(.95rem, 5cqw, 1.25rem);
+        }
+        .forest-nav .joystick {
+            --diameter: min(40cqw, calc(var(--deck-height) - 130px));
+            top: calc(var(--row) + (100% - var(--row)) * .45 - var(--diameter) / 2);
+        }
     }
 }
 

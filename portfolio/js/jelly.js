@@ -61,9 +61,12 @@ const fragmentShader = `
     #ifdef CAP
         uniform float lift;
     #endif
+    #ifdef SOCKET
+        uniform vec2 handleOffset;
+    #endif
     #ifdef MENU
         uniform vec4 keyBounds[KEY_COUNT];
-        uniform vec3 keyShape[KEY_COUNT];
+        uniform vec4 keyShape[KEY_COUNT];
     #endif
     varying vec3 point, surface, viewNormal, eye;
 
@@ -165,6 +168,17 @@ const fragmentShader = `
             color *= 1. - .32 * side;
             gloss *= .06 + (.94 + .37 * lift) * border;
         #endif
+        #ifdef SOCKET
+            // A recessed center with a raised gel rim and a moving contact shadow.
+            float lip = smoothstep(.78, .89, edge);
+            float shadow = 1. - smoothstep(.31, .63, length(point.xy - handleOffset + vec2(0., .06)));
+            color = mix(tint * (.87 - .43 * shadow - .14 * point.y), color, lip);
+            gloss = lip * gloss + .48 * exp(-950. * pow(abs(edge - .85), 2.)) * (.55 - .43 * point.y);
+        #endif
+        #ifdef HANDLE
+            color = mix(color, light, .38 * (1. - rim));
+            gloss += .9 * shine(n, key, 58.) + .68 * shine(n, fill, 89.);
+        #endif
         #ifdef FROSTED
             // Preserve the glossy rim while diffusing lines behind longer copy.
             vec2 inset = (1. - abs(point.xy)) * dimensions.xy * .5;
@@ -174,17 +188,26 @@ const fragmentShader = `
             gloss *= 1. - .94 * frost;
         #endif
         color = mix(color, vec3(1.), min(.98, gloss + .84 * fresnel));
+        #ifdef HANDLE
+            // The same little smile as the theme picker, wrapped over the ball.
+            vec2 q = vec2(abs(point.x), point.y);
+            float eyes = length((q - vec2(.30, .02)) * vec2(1., .68)) - .068;
+            float smile = length(q - vec2(min(.13, q.x), -.18 + 5. * pow(min(.13, q.x), 2.))) - .034;
+            float mark = min(eyes, smile);
+            vec3 features = mix(vec3(1.), accent * .34, smoothstep(.3, .8, page.g));
+            color = mix(features, color, smoothstep(-.018, .018, mark));
+        #endif
         #ifdef MENU
             // Follow each key's position, bevel and angle on the surface.
             vec2 p = point.xy * dimensions.xy * .5;
             float shadow = 0.;
             for (int i = 0; i < KEY_COUNT; i++) {
-                vec3 shape = keyShape[i];
+                vec4 shape = keyShape[i]; // rotation, corner radius, shadow softness
                 vec2 center = p - keyBounds[i].xy;
                 vec2 localKey = mat2(shape.x, -shape.y, shape.y, shape.x) * center;
                 vec2 d = abs(localKey) - keyBounds[i].zw + shape.z;
                 float dist = length(max(d, 0.)) - shape.z;
-                shadow = max(shadow, 1. - smoothstep(-.35, .56, dist / shape.z));
+                shadow = max(shadow, 1. - smoothstep(-.35, .56, dist / shape.w));
             }
             color *= 1. - .22 * shadow;
         #endif
@@ -201,7 +224,9 @@ const fragmentShader = `
 export function jellyMaterial(uniforms, kind) {
     const defines = {};
     const transparent = kind === 'track' || kind === 'thumb';
-    if (kind === 'bead') defines.BEAD = 1;
+    if (kind === 'bead' || kind === 'handle' || kind === 'socket') defines.BEAD = 1;
+    if (kind === 'handle') defines.HANDLE = 1;
+    if (kind === 'socket') defines.SOCKET = 1;
     if (transparent || kind === 'cap') defines.ROUNDED = 1;
     if (transparent) {
         defines.TRANSLUCENT = 1;
@@ -219,7 +244,7 @@ export function jellyMaterial(uniforms, kind) {
         defines.LETTERS = 1;
         uniforms.dimensions = { value: new Vector3(.64, .88, .23) };
     }
-    if (kind === 'cap') defines.CAP = 1;
+    if (kind === 'cap' || kind === 'socket') defines.CAP = 1;
     if (kind === 'menu') defines.MENU = 1;
     if (kind === 'bio' || kind === 'card') defines.FROSTED = 1;
     return new ShaderMaterial({

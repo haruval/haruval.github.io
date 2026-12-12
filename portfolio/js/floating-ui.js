@@ -2,7 +2,8 @@ import * as THREE from '/portfolio/vendor/three/three.module.js';
 import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
 import { inkMat } from '/fun/forest/js/builders.js';
 import { makeLettering, animateLetters } from './lettering.js?v=4';
-import { jellyBox, jellyMaterial } from './jelly.js?v=8';
+import { jellyBox, jellyMaterial } from './jelly.js?v=9';
+import { scrollJoystick } from './joystick.js';
 
 const canvas = document.querySelector('.forest-canvas-page');
 const mainName = document.querySelector('.main-name');
@@ -83,6 +84,8 @@ const paper = new THREE.ShaderMaterial({
     `,
 });
 const objects = [];
+const socket = document.querySelector('.joystick');
+const joystick = socket && scrollJoystick(socket, readingPane, reduced);
 
 function makeJelly(kind, colors = palette) {
     const material = jellyMaterial({ ink, resolution, ...colors }, kind);
@@ -94,20 +97,26 @@ function makeJelly(kind, colors = palette) {
 function addButtons(item, links) {
     item.buttons = Array.from(links, link => {
         const group = new THREE.Group();
-        const mesh = makeJelly('cap');
+        const mesh = makeJelly(link === socket ? 'socket' : 'cap');
         mesh.material.uniforms.lift = { value: 0 };
         group.add(mesh);
         item.root.add(group);
         const corner = link.classList.contains('corner');
-        const angle = link.matches('.key-about, .key-twitter, .key-twitch') ? .065 :
+        const angle = link.matches('.key-about, .key-twitter, .key-twitch, .key-back') ? .065 :
             link.matches('.key-github, .key-youtube') ? -.075 : .018;
-        return { link, group, mesh, corner, angle, lift: 0, layoutX: 0, layoutY: 0 };
+        const button = { link, group, mesh, corner, angle, lift: 0, layoutX: 0, layoutY: 0 };
+        if (link === socket) {
+            mesh.material.uniforms.handleOffset = { value: new THREE.Vector2() };
+            button.knob = makeJelly('handle');
+            group.add(button.knob);
+        }
+        return button;
     });
     const { material } = item.mesh;
     if (item.kind === 'menu') {
         material.defines.KEY_COUNT = links.length;
         material.uniforms.keyBounds = { value: item.buttons.map(() => new THREE.Vector4()) };
-        material.uniforms.keyShape = { value: item.buttons.map(() => new THREE.Vector3()) };
+        material.uniforms.keyShape = { value: item.buttons.map(() => new THREE.Vector4()) };
     } else {
         material.defines.HAS_CAP = 1;
         material.uniforms.capSize = { value: item.buttons[0].mesh.scale };
@@ -132,15 +141,7 @@ function addObject(anchor, kind, index = 0) {
 
 if (!mainName) {
     addObject(document.querySelector('.subpage-forest-header'), 'header');
-    const controls = document.querySelector('.fold-menu');
-    addObject(controls, 'menu');
-    for (const button of controls.querySelectorAll('button')) {
-        const direction = button.classList.contains('key-up') ? -1 : 1;
-        button.addEventListener('click', () => readingPane.scrollBy({
-            top: direction * readingPane.clientHeight * .8,
-            behavior: reduced.matches ? 'instant' : 'smooth',
-        }));
-    }
+    addObject(document.querySelector('.fold-menu'), 'menu');
 } else {
     addObject(document.querySelector('.forest-viewport'), 'menu');
     const nameObject = addObject(mainName, 'name');
@@ -238,11 +239,23 @@ function poseButton(button, rect, dt, menu, folded) {
         // CSS lays out the links. Offset their meshes to account for the tilted face.
         button.layoutX = link.offsetLeft + (width - rect.width) / 2;
         button.layoutY = (rect.height - height) / 2 - link.offsetTop;
-        const cap = button.corner && !folded;
+        if (button.knob) {
+            // The sphere sits partway inside the socket. Its face tilts with the stick.
+            const { x, y, travel } = joystick;
+            const size = width * .49;
+            const knob = button.knob;
+            group.position.set(button.layoutX, button.layoutY, depth * .17);
+            knob.scale.set(size, size, size * (.82 + .12 * lift));
+            knob.position.set(x * width * travel, -y * height * travel, depth * .57);
+            knob.rotation.set(.3 * y, .3 * x, 0);
+            mesh.material.uniforms.handleOffset.value.set(x, -y).multiplyScalar(2 * travel);
+            return;
+        }
+        const cap = button.corner;
         const rise = depth * (cap ? .74 : .84) + depth * .18 * lift;
         const inset = folded || cap ? 0 : depth;
         group.position.set(button.layoutX + .43 * inset, button.layoutY - .19 * inset, rise);
-        group.rotation.set(.045 * lift, .025 * lift, folded ? 0 : button.angle * (1 + .35 * lift), 'ZYX');
+        group.rotation.set(.045 * lift, .025 * lift, folded && !cap ? 0 : button.angle * (1 + .35 * lift), 'ZYX');
         group.scale.set(1 + .036 * lift, 1 + .05 * lift, 1 - .08 * lift);
     } else {
         // Seat the back of the cap just inside the header's rounded corner.
@@ -292,7 +305,8 @@ function pose(item, rect, time, dt, folded) {
             const { position, rotation, scale } = button.group;
             const size = button.mesh.scale;
             keyBounds.value[i].set(position.x, position.y - .13 * size.z, size.x * scale.x / 2, size.y * scale.y / 2);
-            keyShape.value[i].set(Math.cos(rotation.z), Math.sin(rotation.z), size.z * .48);
+            const bevel = size.z * .48;
+            keyShape.value[i].set(Math.cos(rotation.z), Math.sin(rotation.z), button.knob ? size.x / 2 : bevel, bevel);
         });
         if (folded) return;
     } else if (kind === 'track') {
@@ -364,6 +378,7 @@ function renderUI(renderer) {
 
     const { width, height } = canvas.getBoundingClientRect();
     const folded = !!layout.getPropertyValue('--upper-pane');
+    joystick?.update(dt, folded);
     const clipHeight = folded ? readingPane.clientHeight : height;
     for (const item of objects) {
         const rect = item.anchor.getBoundingClientRect();
