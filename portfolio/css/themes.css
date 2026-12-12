@@ -68,16 +68,155 @@
 }
 
 .theme-picker {
+    --step: 44px;
+    --shadow: color-mix(in srgb, var(--ink) 20%, transparent);
     position: absolute;
     top: clamp(10px, 2svh, 22px);
     left: 50%;
     transform: translateX(-50%);
     z-index: 700;
-    display: flex;
+    display: grid;
+    align-items: center;
+    height: 46px;
     color: var(--ink);
+    user-select: none;
 }
 
-/* Keep the swatches and their labels clear of the name and menu. */
+/* A translucent shell with a recessed channel between the beads. */
+.theme-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--step);
+    justify-items: center;
+    align-items: center;
+    height: 36px;
+    border-radius: 24px;
+    background:
+        linear-gradient(var(--shadow), #fff7) center / calc(100% - var(--step)) 3px no-repeat,
+        linear-gradient(#ffffff87, #ffffff12 46%, #ffffff4a),
+        color-mix(in srgb, var(--paper) 64%, transparent);
+    backdrop-filter: blur(6px);
+    box-shadow:
+        inset 0 1px 1px #fffe, inset 0 -2px 3px var(--shadow),
+        0 0 0 1px #fff9, 0 4px 10px -2px var(--shadow);
+}
+
+.theme-track i, .theme-jelly {
+    --candy: color-mix(in srgb, var(--face) 68%, var(--accent));
+    --rim: color-mix(in srgb, var(--accent) 52%, transparent);
+    --glow: color-mix(in srgb, var(--light) 80%, white);
+    background:
+        radial-gradient(ellipse 60% 38% at 53% 100%, var(--glow), transparent 90%),
+        radial-gradient(ellipse at 42% 31%, var(--face), var(--candy) 62%, var(--accent));
+    box-shadow:
+        inset 0 1px 2px #fffc, inset 1px -2px 3px var(--rim),
+        0 2px 3px var(--shadow);
+}
+
+.theme-track i {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+}
+
+.theme-track i::before {
+    content: "";
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background:
+        radial-gradient(ellipse 25% 14% at 39% 19%, white, #fffc 47%, transparent),
+        radial-gradient(circle at 70% 22%, #fffc 4%, transparent 9%);
+    transform: rotate(-22deg);
+}
+
+.theme-jelly {
+    position: absolute;
+    left: -2px;
+    width: 48px;
+    height: 44px;
+    border-radius: 50% 50% 43% 43% / 60% 60% 40% 40%;
+    translate: calc(var(--index) * var(--step)) 0;
+    box-shadow:
+        inset 0 2px 3px #fffc, inset 0 -3px 5px var(--rim),
+        inset 0 0 0 1px #fff9, 0 3px 5px var(--shadow), 0 6px 11px -4px var(--rim);
+    transition: translate 360ms cubic-bezier(.22, 1.32, .36, 1), scale 300ms cubic-bezier(.3, 1.8, .5, 1);
+}
+
+.theme-picker:hover .theme-jelly {
+    scale: 1.04 1.07;
+}
+
+.theme-picker:active .theme-jelly {
+    scale: 1.08 .9;
+    transition-duration: 155ms, 100ms;
+}
+
+.jelly-face {
+    transform-origin: 50% 53%;
+    translate: clamp(-3px, calc((var(--hint) - var(--index)) * 2px), 3px) 0;
+    transition: translate 180ms ease, transform 180ms ease;
+}
+
+.theme-picker:active .jelly-face {
+    transform: translateY(2px) scaleY(.78);
+}
+
+/* Matching the native thumb to one grid column aligns all six click targets. */
+.theme-picker input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    appearance: none;
+    opacity: 0;
+    cursor: grab;
+    touch-action: pan-y;
+}
+
+.theme-picker input:active {
+    cursor: grabbing;
+}
+
+.theme-picker input::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--step);
+    height: var(--step);
+}
+
+.theme-picker input::-moz-range-thumb {
+    width: var(--step);
+    height: var(--step);
+    border: 0;
+}
+
+.theme-picker:has(:focus-visible) .theme-track {
+    outline: 2px solid var(--ink);
+    outline-offset: 8px;
+}
+
+.theme-picker:has(:focus-visible)::after,
+.theme-picker:hover::after,
+.theme-picker:active::after {
+    content: attr(data-hint);
+    position: absolute;
+    top: calc(100% + 4px);
+    left: calc((var(--hint) + .5) * var(--step));
+    transform: translateX(-50%);
+    padding: .2rem .5rem;
+    border-radius: 1em;
+    font: .7rem var(--mono);
+    letter-spacing: .08em;
+    color: var(--ink);
+    background: var(--wash);
+    pointer-events: none;
+}
+
+/* Keep the slider and its label clear of the name and menu. */
 @media (max-width: 619px) {
     .home-page .portfolio-masthead {
         padding-top: 56px;
@@ -88,63 +227,4 @@
     .home-page .theme-picker {
         left: max(156px, 23%);
     }
-}
-
-.theme-picker label {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    cursor: pointer;
-}
-
-.theme-picker input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    cursor: inherit;
-}
-
-.theme-picker svg {
-    width: 23px;
-    height: 26px;
-    pointer-events: none;
-    transition: transform 180ms ease;
-    stroke: color-mix(in srgb, var(--accent) 50%, transparent);
-    stroke-width: 0.7;
-    stroke-linejoin: round;
-}
-
-.theme-picker :checked + svg,
-.theme-picker label:hover svg {
-    transform: translateY(-4px);
-}
-
-.theme-picker label:has(:checked)::before {
-    content: "";
-    position: absolute;
-    bottom: 1px;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: currentColor;
-}
-
-.theme-picker label:has(:focus-visible) {
-    outline: 1px solid currentColor;
-}
-
-.theme-picker label:has(:focus-visible)::after,
-.theme-picker label:hover::after {
-    content: attr(data-theme);
-    position: absolute;
-    top: calc(100% + 5px);
-    padding: 0.25rem 0.5rem;
-    font: 0.72rem var(--mono);
-    letter-spacing: 0.08em;
-    color: var(--ink);
-    background: var(--paper);
-    pointer-events: none;
 }
