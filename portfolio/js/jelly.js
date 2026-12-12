@@ -1,4 +1,4 @@
-import { BoxGeometry, ShaderMaterial } from '/portfolio/vendor/three/three.module.js';
+import { BoxGeometry, Color, ShaderMaterial } from '/portfolio/vendor/three/three.module.js';
 
 // Subdivide each face so the corners can roll smoothly onto the sides.
 // The vertex shader sizes the fillet in layout pixels as the panel resizes.
@@ -14,9 +14,15 @@ const vertexShader = `
             point = position;
             surface = normal;
             viewNormal = normalMatrix * normal;
+        #elif defined(BEAD)
+            // Project the subdivided box onto a sphere with a circular silhouette.
+            point = normalize(position);
+            surface = point;
+            viewNormal = normalMatrix * surface;
+            p = .5 * point;
         #else
             vec3 halfSize = dimensions * .5;
-            #if defined(CAP) || defined(TRACK) || defined(BEAD)
+            #ifdef ROUNDED
                 float radius = .48 * dimensions.z;
             #else
                 float radius = min(.46 * dimensions.z, .14 * min(dimensions.x, dimensions.y));
@@ -46,6 +52,9 @@ const fragmentShader = `
     uniform vec2 resolution;
     uniform vec3 dimensions;
     uniform vec3 light, face, accent, page, glint, paper;
+    #ifdef TRANSLUCENT
+        uniform float baseOpacity;
+    #endif
     #ifdef HAS_CAP
         uniform vec3 capSize;
     #endif
@@ -101,18 +110,14 @@ const fragmentShader = `
                         + .26 * shine(n, fill, 26.);
             color = mix(color, vec3(1.), min(.98, gleam + .50 * pow(grazing, 4.)));
             color = mix(color, page, .08 * texture2D(ink, screen).a);
-        #elif defined(BEAD)
-            color = mix(face, accent, (.28 + .32 * grazing - .23 * n.y) * smoothstep(.1, .8, page.g));
-            color = mix(color, light, .64 * smoothstep(.3, .9, -n.y));
-            color *= 1. - .42 * grazing;
-            float gleam = .32 * shine(n, key, 12.) + 1.2 * shine(n, key, 75.)
-                        + .92 * shine(n, v + vec3(.5, .86, .22), 158.)
-                        + .54 * shine(n, v + vec3(.62, -.94, .08), 28.);
-            color = mix(color, vec3(1.), min(1., gleam + .75 * pow(grazing, 3.)));
         #else
             float side = 1. - smoothstep(.25, 1., local.z);
             float height = .5 + .5 * point.y;
-            float edge = max(abs(point.x), abs(point.y));
+            #ifdef BEAD
+                float edge = length(point.xy);
+            #else
+                float edge = max(abs(point.x), abs(point.y));
+            #endif
             float rim = smoothstep(.62, 1., edge);
             float depth = .08 + .32 * rim + .24 * side;
 
@@ -148,13 +153,8 @@ const fragmentShader = `
             float lower = 1. - smoothstep(.18, .72, distance(point.xy, vec2(.66, -.84)));
             gloss += arc * (.94 * upper + .62 * lower);
             gloss += .37 * pow(max(-local.y, 0.), 2.) * (1. - smoothstep(.2, .98, abs(point.x)));
-            #ifdef TRACK
-                // A milky, transparent base with a denser rim and light pooling underneath.
-                float shade = .56 * max(-n.y, 0.) + .34 * side;
-                color = mix(vec3(1.), vec3(.61, .62, .76), shade);
-                color = mix(color, vec3(1.), .47 * pool + .18 * air);
-                gloss += .64 * (1. - smoothstep(.02, .16, abs(n.y - .66)));
-                opacity = min(1., .44 + .24 * rim + .22 * side + .66 * gloss + fresnel + .24 * air);
+            #ifdef TRANSLUCENT
+                opacity = min(1., baseOpacity + .24 * rim + .22 * side + .66 * gloss + fresnel + .24 * air);
             #endif
             #ifdef CAP
                 // A saturated center under the white label, with light caught in the edges.
@@ -196,16 +196,29 @@ const fragmentShader = `
 
 export function jellyMaterial(uniforms, kind) {
     const defines = {};
+    const transparent = kind === 'track' || kind === 'thumb';
+    if (kind === 'bead') defines.BEAD = 1;
+    if (transparent || kind === 'cap') defines.ROUNDED = 1;
+    if (transparent) {
+        defines.TRANSLUCENT = 1;
+        uniforms.baseOpacity = { value: kind === 'track' ? .46 : .86 };
+    }
+    if (kind === 'track') {
+        // Use the panel shader with a neutral white palette in every theme.
+        const white = { value: new Color(1, 1, 1) };
+        Object.assign(uniforms, {
+            light: white, face: white, page: white, glint: white,
+            accent: { value: new Color(.77, .78, .88) },
+        });
+    }
     if (kind === 'name') defines.LETTERS = 1;
     if (kind === 'cap') defines.CAP = 1;
     if (kind === 'menu') defines.MENU = 1;
-    if (kind === 'track') defines.TRACK = 1;
-    if (kind === 'bead') defines.BEAD = 1;
     if (kind === 'bio' || kind === 'card') defines.FROSTED = 1;
     return new ShaderMaterial({
         uniforms,
         defines,
-        transparent: kind === 'track',
+        transparent,
         vertexShader,
         fragmentShader,
     });

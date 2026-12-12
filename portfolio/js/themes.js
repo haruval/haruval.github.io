@@ -22,17 +22,10 @@
             </div>
             <div class="theme-jelly" aria-hidden="true">
                 <svg viewBox="0 0 48 44" fill="currentColor">
-                    <path fill="white" d="M8 16C9 10 15 5 21 5C24 5 24 8 20 9C14 10 12 14 11 16Q8 20 8 16"/>
-                    <circle fill="white" cx="27" cy="6.5" r="1.6"/>
-                    <path fill="none" stroke="#fff9" stroke-width="2" stroke-linecap="round" d="M31 39Q40 37 43 30"/>
                     <g class="jelly-face">
                         <ellipse cx="17" cy="23" rx="1.65" ry="2.45"/>
                         <ellipse cx="31" cy="23" rx="1.65" ry="2.45"/>
                         <path d="M21 25Q24 29 27 25" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                        <g fill="#ff84a8" opacity=".8">
-                            <ellipse cx="12.5" cy="27" rx="3.2" ry="1.8"/>
-                            <ellipse cx="35.5" cy="27" rx="3.2" ry="1.8"/>
-                        </g>
                     </g>
                 </svg>
             </div>`;

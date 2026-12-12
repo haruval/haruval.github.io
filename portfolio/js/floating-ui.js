@@ -2,7 +2,7 @@ import * as THREE from '/portfolio/vendor/three/three.module.js';
 import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
 import { inkMat } from '/fun/forest/js/builders.js';
 import { makeLettering } from './lettering.js?v=3';
-import { jellyBox, jellyMaterial } from './jelly.js?v=4';
+import { jellyBox, jellyMaterial } from './jelly.js?v=6';
 
 const canvas = document.querySelector('.forest-canvas-page');
 const mainName = document.querySelector('.main-name');
@@ -155,9 +155,44 @@ function addPicker() {
         item.root.add(bead);
         return bead;
     });
+    item.thumbElement = picker.querySelector('.theme-jelly');
+    item.thumb = makeJelly('thumb');
+    item.thumb.renderOrder = 1;
+    item.scene.add(item.thumb);
 }
 if (document.querySelector('.theme-picker')) addPicker();
 else document.addEventListener('DOMContentLoaded', addPicker, { once: true });
+
+function posePicker(item, rect) {
+    const { thumb, beads } = item;
+    const step = rect.width / beads.length;
+    item.distance = rect.width * 14;
+    item.mesh.scale.set(rect.width, item.face.offsetHeight, 38);
+    item.root.rotation.x = -.10;
+
+    // Follow the face's actual slide and squeeze, including intermediate frames.
+    // The thumb faces the camera independently of the tilt of the white base.
+    const bounds = item.thumbElement.getBoundingClientRect();
+    const x = bounds.left - rect.left + (bounds.width - rect.width) / 2;
+    const y = rect.top - bounds.top + (rect.height - bounds.height) / 2;
+    const depth = .83 * Math.min(bounds.width, bounds.height);
+    const z = 28 + depth / 2;
+    const scale = 1 - z / item.distance;
+    thumb.scale.set(bounds.width * scale, bounds.height * scale, depth);
+    thumb.rotation.set(-.13 + pointer.y * .09, -.16 + pointer.x * .14, 0);
+    thumb.position.set(x * scale, y * scale, z);
+    thumb.translateZ(depth / 2); // The mesh origin is on its front surface.
+
+    beads.forEach((bead, i) => {
+        const center = (i + .5) * step - rect.width / 2;
+        // Tuck the covered swatch away so it doesn't show through the smile.
+        const size = step * .52 * THREE.MathUtils.smoothstep(Math.abs(center - x), 5, step * .78);
+        bead.visible = size > 1;
+        bead.scale.setScalar(size);
+        // Seat the sphere's equator at the crown of the white base.
+        bead.position.set(center, 0, 5);
+    });
+}
 
 function poseButton(button, rect, dt, menu) {
     const { group, link, mesh } = button;
@@ -209,15 +244,7 @@ function pose(item, rect, time, dt) {
         const pitch = 2 * first.layoutY / (item.buttons.length - 1);
         item.mesh.material.uniforms.menuLayout.value.set(first.mesh.scale.x, first.mesh.scale.y, pitch, first.layoutY);
     } else if (kind === 'track') {
-        const step = width / item.beads.length;
-        const diameter = step * .52;
-        item.distance = width * 14;
-        item.mesh.scale.set(width, item.face.offsetHeight, 38);
-        root.rotation.x = -.10;
-        item.beads.forEach((bead, i) => {
-            bead.scale.set(diameter, diameter, diameter);
-            bead.position.set((i + .5) * step - width / 2, 0, diameter);
-        });
+        posePicker(item, rect);
     } else if (kind === 'name') {
         // Keep the type square to the camera until a pointer crosses a line.
         const mouseX = (x + 1) * innerWidth / 2;
