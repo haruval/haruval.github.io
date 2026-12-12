@@ -82,19 +82,16 @@
     user-select: none;
 }
 
-/* A translucent shell with a recessed channel between the beads. */
+/* Keep the same six targets while the Three.js layers load. */
 .theme-track {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: var(--step);
     justify-items: center;
     align-items: center;
-    height: 36px;
+    height: 40px;
     border-radius: 24px;
-    background:
-        linear-gradient(var(--shadow), #fff7) center / calc(100% - var(--step)) 3px no-repeat,
-        linear-gradient(#ffffff87, #ffffff12 46%, #ffffff4a),
-        color-mix(in srgb, var(--paper) 64%, transparent);
+    background: linear-gradient(#fffe, #ffffff78 56%, #ffffffb0);
     backdrop-filter: blur(6px);
     box-shadow:
         inset 0 1px 1px #fffe, inset 0 -2px 3px var(--shadow),
@@ -102,8 +99,8 @@
 }
 
 .theme-track i {
-    width: 18px;
-    height: 18px;
+    width: 23px;
+    height: 23px;
     border-radius: 50%;
     --candy: color-mix(in srgb, var(--face) 68%, var(--accent));
     --rim: color-mix(in srgb, var(--accent) 52%, transparent);
@@ -126,6 +123,21 @@
         radial-gradient(ellipse 25% 14% at 39% 19%, white, #fffc 47%, transparent),
         radial-gradient(circle at 70% 22%, #fffc 4%, transparent 9%);
     transform: rotate(-22deg);
+}
+
+.theme-track.rendered-face {
+    background: none;
+    backdrop-filter: none;
+    box-shadow: 0 6px 10px -3px #3a23552b;
+}
+
+.theme-track.rendered-face i {
+    background: none;
+    box-shadow: 0 3px 4px -1px var(--rim);
+}
+
+.theme-track.rendered-face i::before {
+    content: none;
 }
 
 .theme-jelly {
@@ -160,8 +172,7 @@
 
 .jelly-face {
     transform-origin: 50% 53%;
-    translate: clamp(-3px, calc((var(--hint) - var(--index)) * 2px), 3px) 0;
-    transition: translate 180ms ease, transform 180ms ease;
+    transition: translate 100ms ease-out, rotate 120ms ease-out, transform 180ms ease;
 }
 
 .theme-picker:active .jelly-face {

@@ -2,7 +2,7 @@ import * as THREE from '/portfolio/vendor/three/three.module.js';
 import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
 import { inkMat } from '/fun/forest/js/builders.js';
 import { makeLettering } from './lettering.js?v=3';
-import { jellyBox, jellyMaterial } from './jelly.js?v=3';
+import { jellyBox, jellyMaterial } from './jelly.js?v=4';
 
 const canvas = document.querySelector('.forest-canvas-page');
 const mainName = document.querySelector('.main-name');
@@ -33,14 +33,17 @@ for (const key of ['light', 'face', 'accent', 'paper', 'page', 'glint']) {
     palette[key] = { value: new THREE.Color() };
 }
 
-function syncPalette() {
-    const style = getComputedStyle(document.documentElement);
-    const color = key => style.getPropertyValue('--' + key).trim();
-    inkMat.color.set(color('forest'));
-    // The custom shader writes display colors directly to the canvas.
-    for (const [key, uniform] of Object.entries(palette)) {
-        uniform.value.set(color(key)).convertLinearToSRGB();
+// The custom shaders write display colors directly to the canvas.
+function readPalette(element, uniforms) {
+    const style = getComputedStyle(element);
+    for (const [key, uniform] of Object.entries(uniforms)) {
+        uniform.value.set(style.getPropertyValue('--' + key).trim()).convertLinearToSRGB();
     }
+}
+
+function syncPalette() {
+    inkMat.color.set(getComputedStyle(document.documentElement).getPropertyValue('--forest').trim());
+    readPalette(document.documentElement, palette);
 }
 
 document.addEventListener('themechange', syncPalette);
@@ -70,11 +73,29 @@ const paper = new THREE.ShaderMaterial({
 });
 const objects = [];
 
-function makeJelly(kind) {
-    const material = jellyMaterial({ ink, resolution, ...palette }, kind);
+function makeJelly(kind, colors = palette) {
+    const material = jellyMaterial({ ink, resolution, ...colors }, kind);
     const mesh = new THREE.Mesh(jellyBox, material);
     material.uniforms.dimensions = { value: mesh.scale };
     return mesh;
+}
+
+function addButtons(item, links) {
+    item.buttons = Array.from(links, link => {
+        const group = new THREE.Group();
+        const mesh = makeJelly('cap');
+        mesh.material.uniforms.lift = { value: 0 };
+        group.add(mesh);
+        item.root.add(group);
+        return { link, group, mesh, lift: 0, layoutY: 0 };
+    });
+    const { material } = item.mesh;
+    if (item.kind === 'menu') {
+        material.uniforms.menuLayout = { value: new THREE.Vector4() };
+    } else {
+        material.defines.HAS_CAP = 1;
+        material.uniforms.capSize = { value: item.buttons[0].mesh.scale };
+    }
 }
 
 function addObject(anchor, kind, index = 0) {
@@ -86,16 +107,8 @@ function addObject(anchor, kind, index = 0) {
         item.face = anchor.firstElementChild;
         item.mesh = kind === 'photo' ? new THREE.Mesh(box, paper) : makeJelly(kind);
         root.add(item.mesh);
-        const link = item.face.querySelector('.back-link');
-        if (link) {
-            const group = new THREE.Group();
-            const mesh = makeJelly('cap');
-            group.add(mesh);
-            root.add(group);
-            item.cap = { link, group, mesh, lift: 0 };
-            item.mesh.material.defines.HAS_CAP = 1;
-            item.mesh.material.uniforms.capSize = { value: mesh.scale };
-        }
+        const links = item.face.querySelectorAll('.back-link, .forest-nav a');
+        if (links.length) addButtons(item, links);
     }
     objects.push(item);
     return item;
@@ -129,20 +142,48 @@ if (projects) {
     observer.observe(projects, { childList: true });
 }
 
-function poseCap(cap, rect, dt) {
-    const { group, link, mesh } = cap;
+// themes.js inserts the native slider on DOMContentLoaded. Each little jelly
+// keeps its own palette even as the rest of the scene changes color.
+function addPicker() {
+    const picker = document.querySelector('.theme-picker');
+    if (!picker) return;
+    const item = addObject(picker, 'track');
+    item.beads = Array.from(item.face.children, element => {
+        const colors = THREE.UniformsUtils.clone(palette);
+        readPalette(element, colors);
+        const bead = makeJelly('bead', colors);
+        item.root.add(bead);
+        return bead;
+    });
+}
+if (document.querySelector('.theme-picker')) addPicker();
+else document.addEventListener('DOMContentLoaded', addPicker, { once: true });
+
+function poseButton(button, rect, dt, menu) {
+    const { group, link, mesh } = button;
     const width = link.offsetWidth;
     const height = link.offsetHeight;
     const depth = height * .76;
     const active = link.matches(':focus-visible') || (canHover.matches && link.matches(':hover'));
     const target = link.matches(':active') ? -.65 : active ? 1 : 0;
-    const lift = cap.lift = reduced.matches ? 0 : THREE.MathUtils.damp(cap.lift, target, 13, dt);
+    button.lift = reduced.matches ? target : THREE.MathUtils.damp(button.lift, target, 13, dt);
+    mesh.material.uniforms.lift.value = button.lift;
+    const lift = reduced.matches ? 0 : button.lift;
 
-    // Seat the back of the cap just inside the header's rounded corner.
     mesh.scale.set(width, height, depth);
-    group.position.set((width - rect.width) / 2 + 2, (rect.height - height) / 2 + 2 + 3 * lift, depth - 5 + 9 * lift);
-    group.rotation.set(.06 + .09 * lift, .06, .04 + .055 * lift, 'ZYX');
-    group.scale.set(1 + .055 * lift, 1 + .085 * lift, 1 - .08 * lift);
+    if (menu) {
+        // The CSS grid determines row spacing. Let each key rise out of the curved face.
+        button.layoutY = (link.offsetParent.clientHeight - height) / 2 - link.offsetTop;
+        group.position.set(rect.width * .052, button.layoutY - rect.height * .026,
+            depth + rect.width * .018 + height * .23 * lift);
+        group.rotation.set(.03 + .09 * lift, .025 * lift, 0, 'ZYX');
+        group.scale.set(1 + .045 * lift, 1 + .065 * lift, 1 - .08 * lift);
+    } else {
+        // Seat the back of the cap just inside the header's rounded corner.
+        group.position.set((width - rect.width) / 2 + 2, (rect.height - height) / 2 + 2 + 3 * lift, depth - 5 + 9 * lift);
+        group.rotation.set(.06 + .09 * lift, .06, .04 + .055 * lift, 'ZYX');
+        group.scale.set(1 + .055 * lift, 1 + .085 * lift, 1 - .08 * lift);
+    }
 }
 
 function pose(item, rect, time, dt) {
@@ -163,6 +204,20 @@ function pose(item, rect, time, dt) {
         root.position.set(-depth * 0.24 + 4 * x, 5 + 6 * wave + 4 * lift - 4 * y, lift * 14);
         root.rotation.set(-0.21 + y * 0.08, (small ? -0.41 : -0.51) + x * 0.1 + 0.025 * wave, 0.035, 'ZYX');
         item.distance = 3.5 * width;
+        for (const button of item.buttons) poseButton(button, rect, dt, true);
+        const first = item.buttons[0];
+        const pitch = 2 * first.layoutY / (item.buttons.length - 1);
+        item.mesh.material.uniforms.menuLayout.value.set(first.mesh.scale.x, first.mesh.scale.y, pitch, first.layoutY);
+    } else if (kind === 'track') {
+        const step = width / item.beads.length;
+        const diameter = step * .52;
+        item.distance = width * 14;
+        item.mesh.scale.set(width, item.face.offsetHeight, 38);
+        root.rotation.x = -.10;
+        item.beads.forEach((bead, i) => {
+            bead.scale.set(diameter, diameter, diameter);
+            bead.position.set((i + .5) * step - width / 2, 0, diameter);
+        });
     } else if (kind === 'name') {
         // Keep the type square to the camera until a pointer crosses a line.
         const mouseX = (x + 1) * innerWidth / 2;
@@ -176,7 +231,7 @@ function pose(item, rect, time, dt) {
         root.position.set(-0.1 * depth, 4 * wave + 4 * lift, 0);
         root.rotation.set(-0.22 + y * 0.08, -0.24 + x * 0.09, 0.018, 'ZYX');
         item.distance = 3.8 * width;
-        if (item.cap) poseCap(item.cap, rect, dt);
+        if (item.buttons) poseButton(item.buttons[0], rect, dt, false);
     } else {
         const sign = index % 2 === 0 ? 1 : -1;
         const yaw = kind === 'bio' ? -0.27 : sign * 0.16;
@@ -187,7 +242,7 @@ function pose(item, rect, time, dt) {
         item.distance = Math.max(2400, width * 5);
     }
 
-    if (kind !== 'photo') {
+    if (kind !== 'photo' && kind !== 'track') {
         // A brief, volume-preserving squeeze. The HTML buttons share this transform.
         if (active !== item.active) {
             item.active = active;
@@ -215,10 +270,11 @@ function draw(renderer, item, rect, width, height) {
         css.copy(flipY).multiply(root.matrix).multiply(flipY);
         face.style.transform = 'perspective(' + distance + 'px) matrix3d(' + css.elements.join(',') + ')';
         if (!face.classList.contains('rendered-face')) face.classList.add('rendered-face');
-        if (item.cap) {
-            // The link inherits perspective and the header's transform from its parent.
-            css.copy(flipY).multiply(item.cap.group.matrix).multiply(flipY);
-            item.cap.link.style.transform = 'matrix3d(' + css.elements.join(',') + ')';
+        for (const button of item.buttons || []) {
+            // The parent supplies perspective, and the grid already supplies the row offset.
+            css.copy(flipY).multiply(button.group.matrix).multiply(flipY);
+            css.elements[13] += button.layoutY;
+            button.link.style.transform = 'matrix3d(' + css.elements.join(',') + ')';
         }
     }
     if (item.letters && !item.anchor.classList.contains('rendered-heading')) item.anchor.classList.add('rendered-heading');
@@ -278,9 +334,9 @@ function start() {
 
 canvas.addEventListener('webglcontextlost', () => {
     mainName?.classList.remove('rendered-heading');
-    for (const { face, cap } of objects) {
+    for (const { face, buttons } of objects) {
         face?.classList.remove('rendered-face');
-        if (cap) cap.link.style.removeProperty('transform');
+        for (const { link } of buttons || []) link.style.removeProperty('transform');
     }
 });
 

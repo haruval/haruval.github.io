@@ -37,6 +37,51 @@
                 </svg>
             </div>`;
         const jelly = picker.querySelector('.theme-jelly');
+        const face = jelly.querySelector('.jelly-face');
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        let cursor;
+        let frame;
+
+        function lookAtCursor() {
+            frame = null;
+            if (!cursor || reduced.matches) {
+                face.style.translate = '';
+                face.style.rotate = '';
+                return;
+            }
+            // Measure the moving thumb, so the gaze follows even while changing themes.
+            const rect = jelly.getBoundingClientRect();
+            const dx = cursor.x - rect.left - rect.width / 2;
+            const dy = cursor.y - rect.top - rect.height / 2;
+            const distance = Math.hypot(dx, dy, 32);
+            face.style.translate = `${6 * dx / distance}px ${5 * dy / distance}px`;
+            face.style.rotate = `${5 * dx / distance}deg`;
+            if (jelly.getAnimations().length) updateGaze();
+        }
+
+        function updateGaze() {
+            frame ??= requestAnimationFrame(lookAtCursor);
+        }
+
+        function trackCursor(event) {
+            cursor = event.pointerType === 'touch' ? null : { x: event.clientX, y: event.clientY };
+            updateGaze();
+        }
+
+        function resetGaze() {
+            cursor = null;
+            updateGaze();
+        }
+
+        root.addEventListener('pointerenter', trackCursor);
+        window.addEventListener('pointermove', trackCursor);
+        window.addEventListener('pointerdown', trackCursor);
+        root.addEventListener('pointerleave', resetGaze);
+        window.addEventListener('blur', resetGaze);
+        window.addEventListener('resize', updateGaze);
+        window.addEventListener('scroll', updateGaze);
+        reduced.addEventListener('change', updateGaze);
+
         const slider = document.createElement('input');
         slider.type = 'range';
         slider.min = 0;
@@ -65,13 +110,13 @@
             slider.value = index;
             slider.setAttribute('aria-valuetext', theme);
             picker.style.setProperty('--index', index);
+            updateGaze();
             hint(index);
             if (root.dataset.theme === theme) return;
             root.dataset.theme = theme;
             document.dispatchEvent(new Event('themechange'));
         }
 
-        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         slider.addEventListener('input', () => {
             const theme = themes[slider.valueAsNumber];
             apply(theme);

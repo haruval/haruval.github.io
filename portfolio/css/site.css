@@ -129,11 +129,12 @@ a {
 }
 
 .forest-nav {
+    position: relative;
     display: grid;
     grid-template-rows: repeat(6, minmax(0, 1fr));
-    width: 58%;
-    height: 60%;
-    gap: 3.5%;
+    width: 60%;
+    height: 73%;
+    gap: 4%;
 }
 
 .forest-nav a {
@@ -160,6 +161,18 @@ a {
 .forest-nav a:focus-visible {
     outline: 1px solid var(--ink);
     outline-offset: 3px;
+}
+
+.rendered-face .forest-nav a {
+    border: none;
+    border-radius: 999px;
+    font-weight: 700;
+    letter-spacing: .35em;
+    text-indent: .35em;
+}
+
+.rendered-face .forest-nav a:focus-visible {
+    outline-width: 2px;
 }
 
 .subpage-forest-header {
@@ -263,8 +276,18 @@ a {
     outline: none;
 }
 
-.subpage-forest-header .rendered-face {
+:is(.forest-viewport, .subpage-forest-header) .rendered-face, .rendered-face .forest-nav {
     transform-style: preserve-3d;
+}
+
+.rendered-face .forest-nav a,
+.subpage-forest-header .rendered-face .back-link {
+    background: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    color: white;
+    text-shadow: 0 1px 2px #210d334d;
+    transition: none;
 }
 
 /* Start at the same origin as the header's child mesh. */
@@ -275,12 +298,6 @@ a {
     height: 3rem;
     padding: 0;
     border-radius: 1.125rem;
-    background: none;
-    backdrop-filter: none;
-    box-shadow: none;
-    color: white;
-    text-shadow: 0 1px 2px #210d334d;
-    transition: none;
 }
 
 .rendered-face .back-link::before {
@@ -494,7 +511,7 @@ a {
 
     .forest-nav {
         width: 66%;
-        height: 70%;
+        height: 77%;
     }
 }
 
@@ -615,9 +632,9 @@ a {
 
 @media (max-width: 619px), (max-height: 540px) {
     .forest-nav {
-        width: 82%;
-        height: 88%;
-        gap: 2.6%;
+        width: 79%;
+        height: 84%;
+        gap: 3.8%;
     }
 }
 
