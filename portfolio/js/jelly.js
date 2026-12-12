@@ -41,7 +41,7 @@ const fragmentShader = `
     uniform sampler2D ink;
     uniform vec2 resolution;
     uniform vec3 dimensions;
-    uniform vec3 light, face, accent, page, glint;
+    uniform vec3 light, face, accent, page, glint, paper;
     varying vec3 point, surface, viewNormal, eye;
 
     // Highlights from a broad window and its brighter inner reflection.
@@ -76,19 +76,17 @@ const fragmentShader = `
         vec3 color;
 
         #ifdef LETTERS
-            // Keep a saturated core with a pale, light-catching shoulder.
-            float top = .5 + .5 * cos(5.42 * point.y + 2.18);
-            color = mix(accent, face, .30 * top * top);
-            color *= 1. - .40 * grazing;
-            color = mix(color, light, .48 * max(-n.y, 0.));
-            // The thin strokes catch two long softbox reflections.
-            float gleam = .92 * shine(n, v + vec3(-.82, .08, .45), 20.)
-                        + 1.05 * shine(n, v + vec3(-.07, .93, .29), 18.)
-                        + .74 * shine(n, key, 21.) + .45 * shine(n, fill, 32.);
-            float band = .5 + .5 * cos(5.42 * point.y + 2.68 + .13 * sin(4. * point.x));
-            gleam += .23 * pow(band, 42.) * max(local.z, 0.);
-            color = mix(color, vec3(1.), min(.94, gleam));
-            color = mix(color, page, .13 * texture2D(ink, screen).a);
+            // Diffuse candy center, deeper edges and a bright reflection in each stroke.
+            float top = .5 + .5 * cos(5.93 * point.y + 2.1);
+            color = mix(accent, face, .12 + .28 * top + .16 * n.y);
+            color *= 1. - .44 * grazing;
+            color = mix(color, light, .46 * pow(max(-n.y, 0.), 4.));
+            float gleam = .52 * shine(n, key, 10.) + .95 * shine(n, key, 72.)
+                        + .74 * shine(n, v + vec3(-.85, .1, .25), 64.)
+                        + .84 * shine(n, v + vec3(-.12, .96, .22), 56.)
+                        + .26 * shine(n, fill, 26.);
+            color = mix(color, vec3(1.), min(.98, gleam + .50 * pow(grazing, 4.)));
+            color = mix(color, page, .08 * texture2D(ink, screen).a);
         #else
             float side = 1. - smoothstep(.25, 1., local.z);
             float height = .5 + .5 * point.y;
@@ -128,16 +126,27 @@ const fragmentShader = `
             float lower = 1. - smoothstep(.18, .72, distance(point.xy, vec2(.66, -.84)));
             gloss += arc * (.94 * upper + .62 * lower);
             gloss += .37 * pow(max(-local.y, 0.), 2.) * (1. - smoothstep(.2, .98, abs(point.x)));
+            #ifdef FROSTED
+                // Preserve the glossy rim while diffusing lines behind longer copy.
+                vec2 inset = (1. - abs(point.xy)) * dimensions.xy * .5;
+                float feather = min(52., .14 * min(dimensions.x, dimensions.y));
+                float frost = smoothstep(.04 * feather, feather, min(inset.x, inset.y));
+                color = mix(color, paper, .79 * frost);
+                gloss *= 1. - .94 * frost;
+            #endif
             color = mix(color, vec3(1.), min(.98, gloss + .84 * fresnel));
         #endif
         gl_FragColor = vec4(color, 1.);
     }
 `;
 
-export function jellyMaterial(uniforms, lettering = false) {
+export function jellyMaterial(uniforms, kind) {
+    const defines = {};
+    if (kind === 'name') defines.LETTERS = 1;
+    if (kind === 'bio' || kind === 'card') defines.FROSTED = 1;
     return new ShaderMaterial({
         uniforms,
-        defines: lettering ? { LETTERS: 1 } : {},
+        defines,
         vertexShader,
         fragmentShader,
     });

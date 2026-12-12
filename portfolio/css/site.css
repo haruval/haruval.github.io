@@ -136,7 +136,7 @@ a {
     gap: 3.5%;
 }
 
-.forest-nav a, .back-link {
+.forest-nav a {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -151,13 +151,13 @@ a {
     transition: color 160ms ease, background-color 160ms ease;
 }
 
-:is(.forest-nav a, .back-link):is(:hover, :focus-visible, :active) {
+.forest-nav a:is(:hover, :focus-visible, :active) {
     border-color: var(--ink);
     background: var(--ink);
     color: var(--paper);
 }
 
-:is(.forest-nav a, .back-link):focus-visible {
+.forest-nav a:focus-visible {
     outline: 1px solid var(--ink);
     outline-offset: 3px;
 }
@@ -175,15 +175,62 @@ a {
 
 .back-link {
     position: absolute;
-    top: var(--gutter);
-    left: var(--gutter);
+    top: max(1.25rem, var(--gutter));
+    left: max(1.35rem, var(--gutter));
     z-index: 1;
-    min-height: 44px;
-    padding: 0.75rem 1.25rem;
-    font-family: var(--mono);
-    font-size: 0.8rem;
+    display: grid;
+    place-items: center;
+    min-height: 46px;
+    padding: .75rem 1.5rem;
+    font: 600 .82rem/1 var(--mono);
     letter-spacing: 0.16em;
-    text-indent: 0;
+}
+
+:where(.back-link, .project-actions a) {
+    --rim: color-mix(in srgb, var(--accent) 38%, transparent);
+    --cast: color-mix(in srgb, var(--ink) 22%, transparent);
+    border-radius: 999px;
+    color: var(--ink);
+    backdrop-filter: blur(5px) saturate(135%);
+    background:
+        radial-gradient(ellipse 54% 28% at 62% 100%, #fffb, transparent),
+        linear-gradient(#ffffff73, transparent 42%, var(--rim) 115%),
+        color-mix(in srgb, var(--paper) 80%, transparent);
+    box-shadow:
+        inset 0 2px 3px #fffe, inset 0 -3px 6px var(--rim),
+        inset 0 0 0 1px #fffb, 0 2px 1px var(--rim), 0 5px 9px var(--cast);
+    transition: transform 310ms cubic-bezier(.3, 1.7, .5, 1), background-color 170ms ease, color 170ms ease;
+}
+
+:where(.back-link, .project-actions a)::before {
+    content: "";
+    position: absolute;
+    inset: 4px 9px;
+    border-radius: inherit;
+    background:
+        radial-gradient(ellipse 16% 6% at 29% 7%, white 60%, transparent),
+        radial-gradient(circle at 51% 7%, #fffe 1.3px, transparent 2px),
+        radial-gradient(ellipse 12% 5% at 75% 93%, #fffd, transparent);
+    pointer-events: none;
+}
+
+.back-link:is(:hover, :focus-visible) {
+    background-color: var(--paper);
+}
+
+:where(.back-link, .project-actions a):is(:hover, :focus-visible) {
+    transform: translateY(-2px) scale(1.04, 1.06);
+}
+
+:where(.back-link, .project-actions a):active {
+    transform: translateY(2px) scale(1.06, .92);
+    transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(.back-link, .project-actions a):is(:hover, :focus-visible, :active) {
+        transform: none;
+    }
 }
 
 .subpage-heading {
@@ -240,7 +287,7 @@ a {
 }
 
 .about-copy .prism-face {
-    padding: clamp(1.5rem, 3.5vw, 3.25rem);
+    padding: clamp(1.9rem, 4vw, 3.5rem);
 }
 
 .about-copy p {
@@ -275,8 +322,20 @@ a {
 }
 
 .about-valorant-banner .prism-face {
-    padding-block: 1.6rem;
+    display: grid;
+    align-items: center;
+    min-height: clamp(10rem, 22svh, 15rem);
     text-align: center;
+}
+
+.about-valorant-banner p {
+    font-size: clamp(1.25rem, 2.4vw, 1.95rem);
+    line-height: 1.6;
+    text-wrap: balance;
+}
+
+.about-valorant-banner span {
+    display: inline-block;
 }
 
 .about-valorant-images {
@@ -311,7 +370,7 @@ a {
     display: flex;
     align-items: center;
     gap: clamp(1.5rem, 4vw, 4rem);
-    padding: clamp(1.6rem, 3.25vw, 3.1rem);
+    padding: clamp(1.9rem, 4vw, 3.6rem);
 }
 
 .project-main {
@@ -371,11 +430,10 @@ a {
 }
 
 .project-actions a {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--ink);
-    transition: background-color 160ms ease, color 160ms ease;
     gap: 0.7rem;
     min-height: 54px;
     padding: 0 1rem;
@@ -518,7 +576,7 @@ a {
     }
 
     .project, .about-copy .prism-face {
-        padding: 1.3rem;
+        padding: 1.9rem 1.55rem;
     }
 
     .project-actions {

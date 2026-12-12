@@ -1,8 +1,8 @@
 import * as THREE from '/portfolio/vendor/three/three.module.js';
 import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
 import { inkMat } from '/fun/forest/js/builders.js';
-import { makeLettering } from './lettering.js?v=2';
-import { jellyBox, jellyMaterial } from './jelly.js';
+import { makeLettering } from './lettering.js?v=3';
+import { jellyBox, jellyMaterial } from './jelly.js?v=2';
 
 const canvas = document.querySelector('.forest-canvas-page');
 const mainName = document.querySelector('.main-name');
@@ -27,7 +27,7 @@ const css = new THREE.Matrix4();
 const ink = { value: null };
 const resolution = { value: new THREE.Vector2() };
 
-// Share the palette across all materials, including the asynchronously loaded name.
+// All panels and the name share these color uniforms.
 const palette = {};
 for (const key of ['light', 'face', 'accent', 'paper', 'page', 'glint']) {
     palette[key] = { value: new THREE.Color() };
@@ -45,7 +45,6 @@ function syncPalette() {
 
 document.addEventListener('themechange', syncPalette);
 
-const panel = jellyMaterial({ ink, resolution, ...palette });
 const paper = new THREE.ShaderMaterial({
     uniforms: palette,
     vertexShader: `
@@ -78,28 +77,35 @@ function addObject(anchor, kind, index = 0) {
     const item = { anchor, kind, index, root, scene, lift: 0, active: false, contactTime: -2 };
     if (kind !== 'name') {
         item.face = anchor.firstElementChild;
-        item.mesh = kind === 'card' ? new THREE.Mesh(box, paper) : new THREE.Mesh(jellyBox, panel);
+        if (kind === 'photo') {
+            item.mesh = new THREE.Mesh(box, paper);
+        } else {
+            const material = jellyMaterial({ ink, resolution, ...palette }, kind);
+            item.mesh = new THREE.Mesh(jellyBox, material);
+            material.uniforms.dimensions = { value: item.mesh.scale };
+        }
         root.add(item.mesh);
     }
     objects.push(item);
     return item;
 }
 
-const prism = addObject(document.querySelector('.forest-viewport, .subpage-forest-header'), mainName ? 'menu' : 'header');
-panel.uniforms.dimensions = { value: prism.mesh.scale };
-const nameObject = mainName ? addObject(mainName, 'name') : null;
-
-if (nameObject) {
-    makeLettering(mainName, jellyMaterial({ ink, resolution, ...palette }, true)).then(mesh => {
-        nameObject.letters = mesh;
-        nameObject.root.add(mesh);
-    }).catch(error => console.warn('Using the HTML heading', error));
+addObject(document.querySelector('.forest-viewport, .subpage-forest-header'), mainName ? 'menu' : 'header');
+if (mainName) {
+    const nameObject = addObject(mainName, 'name');
+    try {
+        nameObject.letters = makeLettering(mainName, jellyMaterial({ ink, resolution, ...palette }, 'name'));
+        nameObject.root.add(nameObject.letters);
+    } catch (error) {
+        console.warn('Using the HTML heading', error);
+    }
 }
 
 document.querySelectorAll('.about-copy, .about-image, .about-valorant-images li')
     .forEach((element, i) => {
-        const card = addObject(element, 'card', i);
-        card.isBio = element.matches('.about-section.reverse .about-copy');
+        if (element.matches('.about-valorant-banner')) addObject(element, 'header', i);
+        else if (element.matches('.about-copy')) addObject(element, 'bio', i);
+        else addObject(element, 'photo', i);
     });
 
 const projects = document.querySelector('#projects');
@@ -145,15 +151,15 @@ function pose(item, rect, time, dt) {
         item.distance = 3.8 * width;
     } else {
         const sign = index % 2 === 0 ? 1 : -1;
-        const yaw = item.isBio ? -0.27 : sign * 0.16;
-        const depth = Math.min(width * 0.1, 62);
+        const yaw = kind === 'bio' ? -0.27 : sign * 0.16;
+        const depth = kind === 'photo' ? Math.min(width * .1, 62) : Math.min(width * .19, 92);
         item.mesh.scale.set(width, height, depth);
         root.position.set(3 * x, 3 * wave + 4 * lift, 16 * lift);
         root.rotation.set(-0.14 + y * 0.06, yaw + x * 0.07, sign * 0.012, 'ZYX');
         item.distance = Math.max(2400, width * 5);
     }
 
-    if (kind !== 'card') {
+    if (kind !== 'photo') {
         // A brief, volume-preserving squeeze. The HTML buttons share this transform.
         if (active !== item.active) {
             item.active = active;
@@ -207,7 +213,7 @@ function renderUI(renderer) {
 
     // Use the forest's own renderer after the walk has drawn. Its alpha
     // channel replaces the rectangular inset on main with a prism silhouette.
-    if (prism.visible || nameObject?.visible) {
+    if (objects.some(item => item.visible && item.kind !== 'photo')) {
         if (!ink.value || resolution.value.x !== canvas.width || resolution.value.y !== canvas.height) {
             ink.value?.dispose();
             resolution.value.set(canvas.width, canvas.height);
