@@ -8,7 +8,11 @@
     // Stacked segments distinguish an iPhone in laptop pose from a book fold.
     if (/\biPhone\b/i.test(navigator.userAgent)) {
         const laptop = matchMedia('(device-posture: folded) and (vertical-viewport-segments: 2)');
-        function syncLayout() {
+        function syncLayout(event) {
+            // The renderer can keep the lower pane mounted until it slides away.
+            if (event?.type === 'change' && !document.dispatchEvent(new CustomEvent('duopose', {
+                detail: laptop.matches, cancelable: true,
+            }))) return;
             root.classList.toggle('duo-laptop', laptop.matches);
         }
         syncLayout();
@@ -61,7 +65,7 @@
             const distance = Math.hypot(dx, dy, 32);
             face.style.translate = `${6 * dx / distance}px ${5 * dy / distance}px`;
             face.style.rotate = `${5 * dx / distance}deg`;
-            if (jelly.getAnimations().length) updateGaze();
+            if (jelly.getAnimations().length || root.classList.contains('duo-moving')) updateGaze();
         }
 
         function updateGaze() {
@@ -85,6 +89,7 @@
         window.addEventListener('blur', resetGaze);
         window.addEventListener('resize', updateGaze);
         window.addEventListener('scroll', updateGaze);
+        document.addEventListener('duopose', updateGaze);
         reduced.addEventListener('change', updateGaze);
 
         const slider = document.createElement('input');

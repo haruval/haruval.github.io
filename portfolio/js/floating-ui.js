@@ -1,9 +1,10 @@
 import * as THREE from '/portfolio/vendor/three/three.module.js';
 import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
 import { inkMat } from '/fun/forest/js/builders.js';
-import { makeLettering, animateLetters } from './lettering.js?v=4';
+import { makeLettering, animateLetters } from './lettering.js?v=5';
 import { jellyBox, jellyMaterial } from './jelly.js?v=9';
 import { scrollJoystick } from './joystick.js';
+import { foldMotion } from './fold-motion.js?v=2';
 
 const canvas = document.querySelector('.forest-canvas-page');
 const mainName = document.querySelector('.main-name');
@@ -119,7 +120,7 @@ function addButtons(item, links) {
         material.uniforms.keyShape = { value: item.buttons.map(() => new THREE.Vector4()) };
     } else {
         material.defines.HAS_CAP = 1;
-        material.uniforms.capSize = { value: item.buttons[0].mesh.scale };
+        material.uniforms.capSize = { value: new THREE.Vector3() };
     }
 }
 
@@ -135,15 +136,15 @@ function addObject(anchor, kind, index = 0) {
         const links = item.face.querySelectorAll('.back-link, .forest-nav > *');
         if (links.length) addButtons(item, links);
     }
-    objects.push(item);
+    // Keep the moving controls in front of the asynchronously added cards.
+    if (kind === 'card') objects.splice(objects.indexOf(menu), 0, item);
+    else objects.push(item);
     return item;
 }
 
 if (!mainName) {
     addObject(document.querySelector('.subpage-forest-header'), 'header');
-    addObject(document.querySelector('.fold-menu'), 'menu');
 } else {
-    addObject(document.querySelector('.forest-viewport'), 'menu');
     const nameObject = addObject(mainName, 'name');
     try {
         nameObject.letters = makeLettering(mainName, jellyMaterial({ ink, resolution, ...palette }, 'name'));
@@ -159,6 +160,9 @@ document.querySelectorAll('.about-copy, .about-image, .about-valorant-images li'
         else if (element.matches('.about-copy')) addObject(element, 'bio', i);
         else addObject(element, 'photo', i);
     });
+
+const menu = addObject(document.querySelector('.forest-viewport'), 'menu');
+const advanceFold = foldMotion(readingPane, menu, mainName, reduced);
 
 const projects = document.querySelector('#projects');
 if (projects) {
@@ -191,7 +195,17 @@ function addPicker() {
 if (document.querySelector('.theme-picker')) addPicker();
 else document.addEventListener('DOMContentLoaded', addPicker, { once: true });
 
-function posePicker(item, rect) {
+// Compress in the direction of travel and let the gel bulge in depth.
+// Apply this to the group so its HTML face and shadows stay attached.
+function squash(group, strength) {
+    const wide = 1 + .42 * strength;
+    const tall = 1 - strength;
+    group.scale.x *= wide;
+    group.scale.y *= tall;
+    group.scale.z /= wide * tall;
+}
+
+function posePicker(item, rect, motion) {
     const { thumb, beads } = item;
     const step = rect.width / beads.length;
     item.distance = rect.width * 14;
@@ -218,11 +232,13 @@ function posePicker(item, rect) {
         bead.visible = size > 1;
         bead.scale.setScalar(size);
         // Seat the sphere's equator at the crown of the white base.
-        bead.position.set(center, 0, 5);
+        const ripple = (mainName ? -1 : 1) * (3 * motion.lag + (i - 2.5) * motion.squeeze);
+        bead.position.set(center, ripple, 5);
+        squash(bead, .1 * motion.squeeze);
     });
 }
 
-function poseButton(button, rect, dt, menu, folded) {
+function poseButton(button, rect, dt, menu, fold, motion) {
     const { group, link, mesh } = button;
     const width = link.offsetWidth;
     const height = link.offsetHeight;
@@ -241,11 +257,13 @@ function poseButton(button, rect, dt, menu, folded) {
         button.layoutY = (rect.height - height) / 2 - link.offsetTop;
         if (button.knob) {
             // The sphere sits partway inside the socket. Its face tilts with the stick.
-            const { x, y, travel } = joystick;
+            const { x, travel } = joystick;
+            const y = joystick.y - .6 * motion.lag;
             const size = width * .49;
             const knob = button.knob;
             group.position.set(button.layoutX, button.layoutY, depth * .17);
             knob.scale.set(size, size, size * (.82 + .12 * lift));
+            squash(knob, .1 * motion.squeeze);
             knob.position.set(x * width * travel, -y * height * travel, depth * .57);
             knob.rotation.set(.3 * y, .3 * x, 0);
             mesh.material.uniforms.handleOffset.value.set(x, -y).multiplyScalar(2 * travel);
@@ -253,19 +271,29 @@ function poseButton(button, rect, dt, menu, folded) {
         }
         const cap = button.corner;
         const rise = depth * (cap ? .74 : .84) + depth * .18 * lift;
-        const inset = folded || cap ? 0 : depth;
+        const inset = cap ? 0 : depth * (1 - fold);
         group.position.set(button.layoutX + .43 * inset, button.layoutY - .19 * inset, rise);
-        group.rotation.set(.045 * lift, .025 * lift, folded && !cap ? 0 : button.angle * (1 + .35 * lift), 'ZYX');
+        group.rotation.set(.045 * lift, .025 * lift, (cap ? 1 : 1 - fold) * button.angle * (1 + .35 * lift), 'ZYX');
         group.scale.set(1 + .036 * lift, 1 + .05 * lift, 1 - .08 * lift);
+        // The outer caps wobble more freely than the large inset keys.
+        const give = cap ? 1.2 : .8 + .5 * button.layoutX / rect.width;
+        const sway = motion.lag * give;
+        if (mainName) group.position.x -= 7 * sway;
+        group.position.y += (mainName ? -10 : 10) * sway;
+        group.position.z += 5 * motion.squeeze * give;
+        group.rotation.z += .05 * sway;
+        squash(group, .064 * motion.squeeze * give);
     } else {
         // Seat the back of the cap just inside the header's rounded corner.
         group.position.set((width - rect.width) / 2 + 2, (rect.height - height) / 2 + 2 + 3 * lift, depth - 5 + 9 * lift);
         group.rotation.set(.06 + .09 * lift, .06, .04 + .055 * lift, 'ZYX');
-        group.scale.set(1 + .055 * lift, 1 + .085 * lift, 1 - .08 * lift);
+        group.scale.set(1 + .055 * lift, 1 + .085 * lift, 1 - .08 * lift)
+            .multiplyScalar(1 - THREE.MathUtils.smoothstep(fold, 0, .46));
     }
 }
 
-function pose(item, rect, time, dt, folded) {
+function pose(item, rect, time, dt, motion) {
+    const fold = motion.amount;
     const { root, kind, index } = item;
     const { x, y } = pointer;
     const { width, height } = rect;
@@ -274,12 +302,12 @@ function pose(item, rect, time, dt, folded) {
         // Use unsmoothed pointer coordinates in the lettering's local em units.
         item.distance = width * 12;
         if (!item.letters) return;
-        const em = parseFloat(getComputedStyle(item.anchor).fontSize);
+        const em = parseFloat(getComputedStyle(item.anchor).fontSize) * (Number(item.anchor.style.scale) || 1);
         item.letters.scale.setScalar(em);
         root.position.x = -width * .02;
         animateLetters(item.letters,
             (cursor.x - rect.left - width / 2 - root.position.x) / em,
-            (rect.top + height / 2 - cursor.y) / em, dt, reduced.matches);
+            (rect.top + height / 2 - cursor.y) / em, dt, reduced.matches, motion);
         return;
     }
     const active = item.anchor.matches(':hover, :focus-within');
@@ -288,36 +316,38 @@ function pose(item, rect, time, dt, folded) {
     const lift = item.lift;
 
     if (kind === 'menu') {
-        const depth = folded ? height * .18 : width * (small ? 0.19 : 0.26);
+        // Home's angled jelly levels out as the buttons spread into a row.
+        // The page controls slide in already facing the user.
+        const level = mainName ? fold : 1;
+        const tilt = 1 - level;
+        const depth = THREE.MathUtils.lerp(width * (small ? .19 : .26), height * .18, level);
         item.mesh.scale.set(width, height, depth);
-        if (folded) {
-            root.position.set(0, 0, 0);
-            root.rotation.set(0, 0, 0);
-            root.scale.setScalar(1);
-        } else {
-            root.position.set(-depth * .17 + 4 * x, 4 * wave + 3 * lift - 3 * y, lift * 12);
-            root.rotation.set(-.17 + y * .06, (small ? -.32 : -.42) + x * .085 + .02 * wave, .03, 'ZYX');
-        }
-        item.distance = (folded ? 10 : 4) * width;
+        root.position.set(-depth * .17 + 4 * x, 4 * wave + 3 * lift - 3 * y, lift * 12).multiplyScalar(tilt);
+        root.rotation.set((-.17 + y * .06) * tilt, ((small ? -.32 : -.42) + x * .085 + .02 * wave) * tilt, .03 * tilt, 'ZYX');
+        item.distance = (4 + 6 * level) * width;
         const { keyBounds, keyShape } = item.mesh.material.uniforms;
         item.buttons.forEach((button, i) => {
-            poseButton(button, rect, dt, true, folded);
+            poseButton(button, rect, dt, true, level, motion);
             const { position, rotation, scale } = button.group;
             const size = button.mesh.scale;
             keyBounds.value[i].set(position.x, position.y - .13 * size.z, size.x * scale.x / 2, size.y * scale.y / 2);
             const bevel = size.z * .48;
             keyShape.value[i].set(Math.cos(rotation.z), Math.sin(rotation.z), button.knob ? size.x / 2 : bevel, bevel);
         });
-        if (folded) return;
+        root.rotation.z += .025 * motion.lag;
     } else if (kind === 'track') {
-        posePicker(item, rect);
+        posePicker(item, rect, motion);
     } else if (kind === 'header') {
         const depth = Math.min(width * 0.14, 110);
         item.mesh.scale.set(width, height, depth);
         root.position.set(-0.1 * depth, 4 * wave + 4 * lift, 0);
         root.rotation.set(-0.22 + y * 0.08, -0.24 + x * 0.09, 0.018, 'ZYX');
         item.distance = 3.8 * width;
-        if (item.buttons) poseButton(item.buttons[0], rect, dt, false);
+        if (item.buttons) {
+            const cap = item.buttons[0];
+            poseButton(cap, rect, dt, false, fold, motion);
+            item.mesh.material.uniforms.capSize.value.copy(cap.mesh.scale).multiplyScalar(cap.group.scale.x);
+        }
     } else {
         const sign = index % 2 === 0 ? 1 : -1;
         const yaw = kind === 'bio' ? -0.27 : sign * 0.16;
@@ -335,9 +365,12 @@ function pose(item, rect, time, dt, folded) {
             item.contactTime = time;
         }
         const age = time - item.contactTime;
-        const spring = reduced.matches || age > 1 ? 0 : .018 * Math.sin(21 * age) * Math.exp(-6 * age);
-        const scale = kind === 'menu' ? (small ? .89 : .84) : 1;
+        const fixedDeck = kind === 'menu' && (!mainName || fold === 1);
+        const spring = reduced.matches || fixedDeck || age > 1 ? 0 : .018 * Math.sin(21 * age) * Math.exp(-6 * age);
+        const scale = kind === 'menu' && mainName ? THREE.MathUtils.lerp(small ? .89 : .84, 1, fold) : 1;
         root.scale.set(scale * (1 + spring), scale / (1 + spring), scale);
+        if (kind === 'menu') squash(root, .046 * motion.squeeze);
+        if (kind === 'header') squash(root, .036 * motion.squeeze);
     }
 }
 
@@ -376,17 +409,18 @@ function renderUI(renderer) {
     if (reduced.matches) pointer.set(0, 0);
     else pointer.lerp(target, 1 - Math.exp(-6 * dt));
 
+    const motion = advanceFold(dt);
     const { width, height } = canvas.getBoundingClientRect();
     const folded = !!layout.getPropertyValue('--upper-pane');
-    joystick?.update(dt, folded);
+    joystick?.update(dt, folded && !menu.anchor.inert);
     const clipHeight = folded ? readingPane.clientHeight : height;
     for (const item of objects) {
         const rect = item.anchor.getBoundingClientRect();
-        item.inPane = folded && item.kind !== 'menu' && item.kind !== 'track';
+        item.inPane = folded && !mainName && item.kind !== 'menu' && item.kind !== 'track';
         item.visible = rect.bottom > -100 && rect.top < (item.inPane ? clipHeight : height) + 100 && rect.width > 0;
         if (item.visible) {
             item.rect = rect;
-            pose(item, rect, time, dt, folded);
+            pose(item, rect, time, dt, motion);
         }
     }
 
@@ -409,7 +443,7 @@ function renderUI(renderer) {
             if (!item.visible) continue;
             if (folded) {
                 renderer.setScissorTest(item.inPane);
-                if (item.kind === 'track') renderer.clearDepth();
+                if (item === menu || item.kind === 'track') renderer.clearDepth();
             }
             draw(renderer, item, item.rect, width, height);
         }

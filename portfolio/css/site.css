@@ -850,6 +850,21 @@ a {
     }
 }
 
+/* Keep the outgoing jellies visible until the fold animation settles. */
+html.duo-moving .home-page .site-shell {
+    height: 100dvh;
+    overflow: visible;
+}
+
+html.duo-moving .subpage-forest-header .back-link {
+    display: grid;
+    pointer-events: none;
+}
+
+html.duo-moving .theme-picker {
+    pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         transition: none !important;

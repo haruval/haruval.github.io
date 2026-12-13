@@ -144,7 +144,7 @@ export function makeLettering(heading, material) {
 }
 
 // Test the resting bounds, so a letter can't lift itself out from under the pointer.
-export function animateLetters(group, x, y, dt, reduced) {
+export function animateLetters(group, x, y, dt, reduced, motion) {
     const previous = group.userData;
     for (const mesh of group.children) {
         const state = mesh.userData;
@@ -173,6 +173,13 @@ export function animateLetters(group, x, y, dt, reduced) {
         mesh.rotation.set(-.19 * lift, .3 * tilt, -.09 * tilt, 'ZYX');
         const stretch = .005 * velocity;
         mesh.scale.set(1 + .07 * lift - stretch, 1 + .09 * lift + stretch, 1 - .08 * lift);
+        // Ripple across the word as the name catches up with the fold.
+        const ripple = .14 * motion.lag + .038 * home.x * motion.squeeze;
+        mesh.position.x += .1 * motion.lag;
+        mesh.position.y += ripple;
+        mesh.rotation.z += .42 * ripple;
+        mesh.scale.x *= 1 + .052 * motion.squeeze;
+        mesh.scale.y *= 1 - .11 * motion.squeeze;
     }
     previous.x = reduced ? Infinity : x;
     previous.y = reduced ? Infinity : y;
