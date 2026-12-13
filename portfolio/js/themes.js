@@ -3,10 +3,11 @@
     const themes = ['wisteria', 'guava', 'honey', 'matcha', 'ramune', 'dusk'];
     const key = 'portfolio-theme';
     const root = document.documentElement;
+    const paletteOnly = document.currentScript.hasAttribute('data-palette-only');
 
     // Safari can report the outer screen's dimensions even on the inner display.
     // Stacked segments distinguish an iPhone in laptop pose from a book fold.
-    if (/\biPhone\b/i.test(navigator.userAgent)) {
+    if (!paletteOnly && /\biPhone\b/i.test(navigator.userAgent)) {
         const laptop = matchMedia('(device-posture: folded) and (vertical-viewport-segments: 2)');
         function syncLayout(event) {
             // The renderer can keep the lower pane mounted until it slides away.
@@ -29,6 +30,12 @@
     }
 
     root.dataset.theme = preference();
+    // The standalone forest shares the saved colors without mounting the menu.
+    if (paletteOnly) {
+        window.addEventListener('pageshow', () => { root.dataset.theme = preference(); });
+        return;
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         const picker = document.createElement('div');
         picker.className = 'theme-picker';
