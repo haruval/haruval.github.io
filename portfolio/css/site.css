@@ -1,235 +1,40 @@
 :root {
-    --blue: #0000ff;
-    --white: #ffffff;
+    --wash: color-mix(in srgb, var(--page) 82%, transparent);
+    --panel: linear-gradient(155deg, var(--light), var(--face));
     --frame: 14px;
     --gutter: clamp(1rem, 2.5vw, 2.75rem);
-    --sans: Arial, Helvetica, sans-serif;
     --serif: "Zen Old Mincho", "Cormorant Garamond", Georgia, serif;
     --mono: "JetBrains Mono", "Courier New", monospace;
 }
 
-* {
+*, *::before, *::after {
     box-sizing: border-box;
-}
-
-html {
-    background: var(--white);
 }
 
 body.site-page {
     min-width: 320px;
     margin: 0;
-    background: var(--white);
-    color: var(--blue);
+    background: var(--page);
+    color: var(--ink);
     font-family: var(--serif);
     overflow-x: hidden;
 }
 
 ::selection {
-    background: var(--blue);
-    color: var(--white);
+    background: var(--ink);
+    color: var(--page);
 }
 
-.site-shell {
-    position: relative;
-    min-height: 100svh;
-    padding: calc(var(--frame) * 2);
-}
-
-.subpage-page .site-shell {
-    padding: 0;
-}
-
-.subpage-page .site-shell > main {
-    padding: 0 calc(var(--frame) * 2) calc(var(--frame) * 2);
-}
-
-.portfolio-masthead {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-    gap: var(--gutter);
-    min-height: calc(100svh - (var(--frame) * 4));
-    padding: var(--gutter);
-}
-
-.home-page .portfolio-masthead {
-    grid-template-columns: minmax(0, 1.05fr) minmax(440px, 1.45fr);
-}
-
-.identity-panel {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    min-width: 0;
-    padding: clamp(1rem, 4vw, 4rem);
-}
-
-.home-page .identity-panel {
-    z-index: 600;
-}
-
-.home-page .main-name,
-.home-page .tagline {
-    color: transparent;
-    background: linear-gradient(
-        to right,
-        var(--blue) 0 var(--forest-text-cut, 100%),
-        var(--white) var(--forest-text-cut, 100%) 100%
-    );
-    background-clip: text;
-    -webkit-background-clip: text;
-}
-
-.main-name {
-    margin: 0;
-    font-family: var(--serif);
-    font-size: clamp(2.4rem, 4.6vw, 4.6rem);
-    font-weight: 500;
-    letter-spacing: 0.28em;
-    line-height: 1.3;
-    text-transform: lowercase;
-}
-
-.main-name span {
-    display: block;
-}
-
-.home-page .main-name {
-    font-size: clamp(2.2rem, 4vw, 4.2rem);
-}
-
-.tagline {
-    max-width: 42rem;
-    margin: clamp(1.5rem, 3vw, 2.75rem) 0 0;
-    font-family: var(--mono);
-    font-size: clamp(0.78rem, 1.25vw, 1rem);
-    font-weight: 400;
-    letter-spacing: 0.18em;
-    line-height: 1.8;
-    text-transform: lowercase;
-}
-
-.site-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-    margin-top: clamp(1.3rem, 2.5vw, 2.25rem);
-}
-
-.site-nav a,
-.back-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 2.65rem;
-    padding: 0.65rem 1.1rem;
-    border: 1px solid var(--blue);
-    color: var(--blue);
-    font-family: var(--mono);
-    font-size: clamp(0.6rem, 0.9vw, 0.72rem);
-    font-weight: 400;
-    letter-spacing: 0.22em;
-    line-height: 1;
+a {
+    color: inherit;
     text-decoration: none;
-    text-transform: lowercase;
-    transition: background-color 160ms ease, color 160ms ease;
 }
 
-.site-nav a:hover,
-.site-nav a:focus-visible,
-.back-link:hover,
-.back-link:focus-visible,
-.site-nav a[aria-current="page"] {
-    background: var(--blue);
-    color: var(--white);
+:is(a, .project-link):focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 6px;
 }
 
-.site-nav a:focus-visible,
-.back-link:focus-visible {
-    outline: 1px solid var(--blue);
-    outline-offset: 4px;
-}
-
-.forest-viewport {
-    position: relative;
-    align-self: center;
-    width: 100%;
-    height: clamp(280px, 46svh, 460px);
-    margin: 0;
-    overflow: hidden;
-    background: var(--blue);
-}
-
-.home-page .forest-viewport {
-    width: min(
-        93.75%,
-        calc(100svh - (var(--frame) * 4) - (var(--gutter) * 2))
-    );
-    height: auto;
-    aspect-ratio: 1;
-    justify-self: end;
-}
-
-.forest-nav {
-    /* pale cyan ink over the blue viewport — the same hue the old
-       difference-blend resolved to, now stated directly */
-    --button-ink: #71e2f4;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    z-index: 700;
-    display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(6, minmax(0, 1fr));
-    gap: clamp(0.45rem, 1vw, 0.8rem);
-    width: 54%;
-    aspect-ratio: 1;
-    margin: 0;
-    transform: translate(-50%, -50%);
-}
-
-/* delicate open tiles: a hairline box + tracked serif text over the blue
-   viewport. hover inverts the tile — cyan fill, blue text. */
-.forest-nav a {
-    position: relative;
-    min-width: 0;
-    min-height: 0;
-    padding: clamp(0.4rem, 1vw, 0.7rem) clamp(0.85rem, 1.8vw, 1.25rem);
-    border: 1px solid var(--button-ink);
-    background: transparent;
-    color: var(--button-ink);
-    font-family: var(--serif);
-    font-weight: 400;
-    font-size: clamp(0.85rem, 1.35vw, 1.1rem);
-    letter-spacing: 0.42em;
-    text-indent: 0.42em;
-    transition: background-color 160ms ease, color 160ms ease;
-}
-
-.forest-nav a:hover,
-.forest-nav a:focus-visible {
-    background: var(--button-ink);
-    color: var(--blue);
-}
-
-.forest-nav a:focus-visible {
-    outline: 1px solid var(--button-ink);
-    outline-offset: 3px;
-}
-
-.forest-canvas {
-    position: absolute;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-/* one forest drawn across each page, above everything but the frame — light
-   blue ink over white, white ink inside each blue viewport */
 .forest-canvas-page {
     position: fixed;
     inset: 0;
@@ -240,293 +45,581 @@ body.site-page {
     pointer-events: none;
 }
 
-.page-content {
-    position: relative;
-    z-index: 2;
-    width: min(1120px, calc(100% - (var(--gutter) * 2)));
-    margin: 0 auto;
-    padding: clamp(3.5rem, 8vw, 8rem) 0;
+.home-page .site-shell {
+    padding: calc(var(--frame) * 2);
 }
 
-.page-title {
-    margin: 0 0 clamp(2.5rem, 6vw, 6rem);
-    color: var(--blue);
-    font-family: var(--serif);
-    font-size: clamp(2.2rem, 5vw, 4.4rem);
+.portfolio-masthead {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(440px, 1.45fr);
+    gap: var(--gutter);
+    min-height: calc(100svh - (var(--frame) * 4));
+    padding: var(--gutter);
+}
+
+.identity-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 0;
+    padding: clamp(1rem, 4vw, 4rem);
+}
+
+.main-name, .page-title {
+    margin: 0;
     font-weight: 500;
-    letter-spacing: 0.3em;
-    line-height: 1.2;
+    line-height: 1.3;
     text-transform: lowercase;
 }
 
-.subpage-forest-header {
-    position: relative;
-    width: 100%;
-    height: clamp(360px, 54svh, 620px);
-    overflow: hidden;
-    background: var(--blue);
-}
-
-.projects-page .subpage-forest-header {
-    height: clamp(310px, 44svh, 520px);
-}
-
-.subpage-forest-header .back-link {
-    position: absolute;
-    top: var(--gutter);
-    left: var(--gutter);
-    z-index: 3;
-    border-color: var(--white);
-    color: var(--white);
-}
-
-.subpage-forest-header .back-link:hover,
-.subpage-forest-header .back-link:focus-visible {
-    background: var(--white);
-    color: var(--blue);
-}
-
-.subpage-forest-header .back-link:focus-visible {
-    outline-color: var(--white);
-}
-
-.subpage-heading {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    padding: clamp(5rem, 10vw, 8rem) var(--gutter) clamp(2.5rem, 6vw, 5rem);
-    color: var(--white);
-    text-align: center;
+.main-name {
+    color: var(--accent);
+    font-size: min(6.15vw, 6.75rem);
+    letter-spacing: 0.2em;
+    line-height: 1.16;
     pointer-events: none;
 }
 
-.subpage-heading .page-title {
-    margin-bottom: 1rem;
-    color: var(--white);
+.main-name span {
+    display: block;
+    width: fit-content;
+    pointer-events: auto;
 }
 
-.subpage-heading .about-subtitle {
-    color: var(--white);
-}
-
-.subpage-page .page-content {
-    padding-top: clamp(3.5rem, 7vw, 7rem);
-}
-
-.about-subtitle {
-    margin: 0;
+.tagline, .about-subtitle {
+    margin: clamp(1.5rem, 3vw, 2.75rem) 0 0;
     font-family: var(--mono);
     font-size: clamp(0.78rem, 1.25vw, 1rem);
     font-weight: 400;
-    letter-spacing: 0.22em;
-    text-transform: lowercase;
+    letter-spacing: 0.18em;
+    line-height: 1.8;
 }
 
-.about-section {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 0.78fr);
-    gap: clamp(1rem, 2.2vw, 2rem);
-    align-items: center;
-    margin-bottom: clamp(4.5rem, 9vw, 9rem);
+.tagline {
+    max-width: 42rem;
+    color: var(--detail);
+    background: var(--wash);
+    box-shadow: 0 0 14px 6px var(--wash);
 }
 
-.about-section.reverse {
-    grid-template-columns: minmax(260px, 1fr) minmax(0, 0.85fr);
-}
-
-.about-section.reverse .about-copy {
-    order: 2;
-    padding-inline: 0;
-}
-
-.about-section.reverse .about-image {
-    order: 1;
-}
-
-.about-page .page-content {
-    z-index: auto;
-}
-
-.about-tile,
-.about-valorant-banner {
-    position: relative;
-    min-width: 0;
-    overflow: hidden;
-    background: var(--blue);
-}
-
-.about-tile {
-    aspect-ratio: 1;
-}
-
-/* The blue tile stays below the forest canvas so its lines invert to white;
-   the highlighted content itself remains crisp above the drawing. */
-.about-tile > *,
-.about-valorant-banner > * {
+/* HTML lays out the front faces and remains usable without WebGL. */
+.site-shell {
     position: relative;
     z-index: 600;
 }
 
-/* fine inner hairline on the About panels */
-.about-tile::after,
-.about-valorant-banner:not(.about-card)::after {
-    content: '';
+.prism-face {
+    position: relative;
+}
+
+.forest-viewport {
+    container-type: inline-size;
+    place-self: center end;
+    width: 93.75%;
+    max-width: max(255px, calc(100svh - (var(--frame) * 4) - (var(--gutter) * 2)));
+    margin: 0;
+}
+
+.forest-viewport .prism-face {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    background: var(--panel);
+}
+
+/* Positions also define the resting centers and sizes of the Three.js keys. */
+.forest-nav {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.forest-nav > * {
     position: absolute;
-    inset: 9px;
-    z-index: 650;
-    border: 1px solid rgba(255, 255, 255, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    appearance: none;
+    border-radius: 7cqw;
+    background: var(--accent);
+    color: var(--paper);
+    font: 700 clamp(1.05rem, 5.3cqw, 2.6rem)/1 var(--serif);
+    letter-spacing: .18em;
+    text-indent: .18em;
+    cursor: pointer;
+}
+
+.key-about {
+    left: 11%;
+    top: 22%;
+    width: 41%;
+    height: 32%;
+}
+
+.key-github {
+    left: 59%;
+    top: 16%;
+    width: 32%;
+    height: 34%;
+    flex-direction: column;
+    gap: 6%;
+    font-size: clamp(.96rem, 4.55cqw, 2.25rem);
+    letter-spacing: .11em;
+    text-indent: .11em;
+}
+
+.key-github::before {
+    content: "";
+    height: 34%;
+    aspect-ratio: 1;
+    background: currentColor;
+    mask: url("/githublogo.svg") center / contain no-repeat;
+}
+
+.key-projects {
+    left: 12%;
+    top: 61%;
+    width: 78%;
+    height: 21%;
+    font-size: clamp(1.18rem, 6.4cqw, 3rem);
+}
+
+.forest-nav .corner {
+    width: max(3.75rem, 17%);
+    height: max(3.125rem, 14%);
+    border-radius: 5cqw;
+}
+
+.corner svg {
+    width: 64%;
+    height: 56%;
+    max-height: 3rem;
+    fill: currentColor;
     pointer-events: none;
 }
 
-.about-copy {
+.key-twitter { top: -2%; left: -3%; }
+.key-youtube { bottom: -4%; left: -3%; }
+.key-twitch { bottom: -3%; right: -5%; }
+
+.forest-nav > :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+}
+
+.fold-menu {
+    display: none;
+}
+
+.subpage-forest-header {
+    width: min(1120px, calc(100% - 6 * var(--gutter)));
+    height: clamp(245px, 34svh, 380px);
+    margin: clamp(5.5rem, 7.5vw, 7rem) auto 0;
+}
+
+.subpage-forest-header .prism-face {
+    height: 100%;
+    background: var(--panel);
+}
+
+.back-link {
+    position: absolute;
+    top: max(1.25rem, var(--gutter));
+    left: max(1.35rem, var(--gutter));
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    min-height: 46px;
+    padding: .75rem 1.5rem;
+    font: 600 .82rem/1 var(--mono);
+    letter-spacing: 0.16em;
+}
+
+:where(.back-link, .project-actions a) {
+    --rim: color-mix(in srgb, var(--accent) 38%, transparent);
+    --cast: color-mix(in srgb, var(--ink) 22%, transparent);
+    border-radius: 999px;
+    color: var(--ink);
+    backdrop-filter: blur(5px) saturate(135%);
+    background:
+        radial-gradient(ellipse 54% 28% at 62% 100%, #fffb, transparent),
+        linear-gradient(#ffffff73, transparent 42%, var(--rim) 115%),
+        color-mix(in srgb, var(--paper) 80%, transparent);
+    box-shadow:
+        inset 0 2px 3px #fffe, inset 0 -3px 6px var(--rim),
+        inset 0 0 0 1px #fffb, 0 2px 1px var(--rim), 0 5px 9px var(--cast);
+    transition: transform 310ms cubic-bezier(.3, 1.7, .5, 1), background-color 170ms ease, color 170ms ease;
+}
+
+:where(.back-link, .project-actions a)::before {
+    content: "";
+    position: absolute;
+    inset: 4px 9px;
+    border-radius: inherit;
+    background:
+        radial-gradient(ellipse 16% 6% at 29% 7%, white 60%, transparent),
+        radial-gradient(circle at 51% 7%, #fffe 1.3px, transparent 2px),
+        radial-gradient(ellipse 12% 5% at 75% 93%, #fffd, transparent);
+    pointer-events: none;
+}
+
+.back-link:is(:hover, :focus-visible) {
+    background-color: var(--paper);
+}
+
+:where(.back-link, .project-actions a):is(:hover, :focus-visible) {
+    transform: translateY(-2px) scale(1.04, 1.06);
+}
+
+:where(.back-link, .project-actions a):active {
+    transform: translateY(2px) scale(1.06, .92);
+    transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(.back-link, .project-actions a):is(:hover, :focus-visible, :active) {
+        transform: none;
+    }
+}
+
+.subpage-heading {
     display: flex;
+    height: 100%;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
-    padding: clamp(1.5rem, 4.5vw, 4rem);
+    color: var(--ink);
+    text-align: center;
+}
+
+.page-title {
+    font-size: clamp(1.85rem, 5vw, 4.4rem);
+    letter-spacing: 0.24em;
+}
+
+.about-subtitle {
+    margin: 1.1rem 0 0;
+}
+
+.about-content .prism-face, .project {
+    background: var(--paper);
+    outline: 1px solid var(--accent);
+}
+
+/* The meshes take over the fills and lettering once ready. */
+.site-shell .rendered-face, .fold-menu .rendered-face {
+    background: transparent;
+    outline: none;
+}
+
+:is(.forest-viewport, .subpage-forest-header) .rendered-face, .rendered-face .forest-nav {
+    transform-style: preserve-3d;
+}
+
+.rendered-face .forest-nav > *,
+.subpage-forest-header .rendered-face .back-link {
+    background: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    color: white;
+    text-shadow: 0 1px 2px #210d334d;
+    transition: none;
+}
+
+/* Start at the same origin as the header's child mesh. */
+.subpage-forest-header .rendered-face .back-link {
+    inset: 0;
+    margin: auto;
+    width: 6.25rem;
+    height: 3rem;
+    padding: 0;
+    border-radius: 1.125rem;
+}
+
+.rendered-face .back-link::before {
+    content: none;
+}
+
+.main-name.rendered-heading {
+    color: transparent;
+}
+
+.subpage-page .site-shell > main {
+    padding: 0 calc(var(--frame) * 2) calc(var(--frame) * 2);
+}
+
+.page-content {
+    position: relative;
+    z-index: 600;
+    width: min(1120px, calc(100% - (var(--gutter) * 2)));
+    margin: 0 auto;
+    padding: clamp(3.5rem, 6vw, 6rem) 0;
+}
+
+.about-section.reverse {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: clamp(2.5rem, 6vw, 6rem);
+    align-items: center;
+}
+
+.about-copy .prism-face {
+    padding: clamp(1.9rem, 4vw, 3.5rem);
 }
 
 .about-copy p {
-    margin: 0 0 1.5rem;
-    color: var(--white);
-    font-family: var(--serif);
-    font-size: clamp(1.15rem, 2.1vw, 1.6rem);
-    font-weight: 400;
-    letter-spacing: 0.08em;
-    line-height: 1.9;
-}
-
-.about-copy p:last-child {
-    margin-bottom: 0;
+    margin: 0;
+    font-size: clamp(1.1rem, 1.95vw, 1.55rem);
+    letter-spacing: 0.05em;
+    line-height: 1.85;
 }
 
 .about-flag {
     display: block;
-    width: clamp(52px, 7vw, 78px);
-    height: auto;
-    margin-bottom: 1.5rem;
+    width: clamp(48px, 5vw, 68px);
+    margin-bottom: 1.3rem;
 }
 
 .about-image {
-    min-width: 0;
+    order: -1;
 }
 
-.about-image img {
+.about-image .prism-face, .about-valorant-images .prism-face {
+    padding: clamp(0.6rem, 1.15vw, 1rem);
+}
+
+.about-image img, .about-valorant-images img, .projimg img {
     display: block;
     width: 100%;
     height: auto;
 }
 
-.about-section.about-valorant {
-    display: flex;
-    flex-direction: column;
-    gap: clamp(1rem, 2.2vw, 2rem);
+.about-valorant {
+    margin-top: clamp(3rem, 7vw, 6.5rem);
 }
 
-.about-valorant-banner {
-    width: 100%;
-    min-height: clamp(150px, 19vw, 230px);
+.about-valorant-banner .prism-face {
+    display: grid;
+    align-items: center;
+    min-height: clamp(10rem, 22svh, 15rem);
+    text-align: center;
+}
+
+.about-valorant-banner p {
+    font-size: clamp(1.25rem, 2.4vw, 1.95rem);
+    line-height: 1.6;
+    text-wrap: balance;
+}
+
+.about-valorant-banner span {
+    display: inline-block;
 }
 
 .about-valorant-images {
-    display: flex;
-    flex-direction: column;
-    gap: clamp(1rem, 2.2vw, 2rem);
-    margin: 0;
+    display: grid;
+    grid-template-columns: 1.23fr 1fr;
+    align-items: center;
+    gap: clamp(1.75rem, 3vw, 3rem);
+    margin: clamp(2.5rem, 5vw, 5rem) 0 0;
     padding: 0;
     list-style: none;
 }
 
-.about-valorant-images img {
-    display: block;
-    max-width: 100%;
-    height: auto;
+.about-valorant-images li:first-child {
+    grid-row: span 2;
 }
 
-/* opaque cards sit above the forest so its lines pass behind them */
-.about-card {
+/* Project index */
+#projects {
+    display: grid;
+    gap: clamp(2.5rem, 5vw, 4.25rem);
+}
+
+.project-link {
+    min-width: 0;
+}
+
+.project-link[role="link"] {
+    cursor: pointer;
+}
+
+.project {
+    display: flex;
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    padding: clamp(1.9rem, 4vw, 3.6rem);
+}
+
+.project-main {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 1.3rem;
+}
+
+.project h2, .project h3, .project p {
+    margin: 0;
+    font-weight: 400;
+}
+
+.project h2 {
+    color: var(--accent);
+    font-size: clamp(1.45rem, 2.75vw, 2.15rem);
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    line-height: 1.3;
+    text-transform: lowercase;
+}
+
+.project h3:empty {
+    display: none;
+}
+
+.project-text p {
+    font-size: clamp(1rem, 1.3vw, 1.13rem);
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+}
+
+.project-stack {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    border-top: 1px solid color-mix(in srgb, var(--ink) 32%, transparent);
+    color: var(--detail);
+    padding-top: 1rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+}
+
+.stack-label {
+    flex: none;
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+}
+
+.project-actions {
+    display: grid;
+    gap: 1.25rem;
+    min-width: 13rem;
+}
+
+.project-actions a {
     position: relative;
-    z-index: 600;
-    overflow: visible;
-    background: var(--white);
-    border: 1px solid rgba(0, 0, 255, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    min-height: 54px;
+    padding: 0 1rem;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: lowercase;
 }
 
-.about-card p {
-    color: var(--blue);
+.project-page-link, .github-project-link:is(:hover, :focus-visible) {
+    background-color: var(--ink);
+    color: var(--paper);
 }
 
-.about-section.about-card {
-    padding: clamp(1rem, 3vw, 2.5rem);
+.project-page-link:is(:hover, :focus-visible) {
+    background-color: var(--light);
+    color: var(--ink);
 }
 
-.projects-content {
-    z-index: 600;
-    padding-bottom: clamp(4rem, 9vw, 9rem);
+.github-project-link svg {
+    width: 17px;
+    height: 17px;
+    fill: currentColor;
 }
 
-.projects-page #projects {
-    position: relative;
-    z-index: 2;
-}
-
-@media (max-width: 820px) {
-    .portfolio-masthead {
-        grid-template-columns: 1fr;
-        min-height: auto;
-    }
-
-    .home-page .portfolio-masthead {
-        grid-template-columns: 1fr;
-    }
-
+@media (min-width: 821px) and (max-width: 1020px) {
     .identity-panel {
-        min-height: 44svh;
-        padding: clamp(1rem, 5vw, 2rem);
+        padding-inline: 1rem 0;
     }
 
     .main-name {
-        font-size: clamp(1.9rem, 7.5vw, 3.2rem);
+        font-size: 5.5vw;
+    }
+}
+
+@media (max-width: 1020px) {
+    .tagline {
+        text-wrap: balance;
+    }
+}
+
+@media (min-width: 620px) and (max-width: 820px) {
+    .portfolio-masthead {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.45fr);
+        padding-inline: 0;
+    }
+
+    .identity-panel {
+        padding-inline: 0.8rem 0;
+    }
+
+    .main-name {
+        font-size: 6vw;
+    }
+
+    .tagline {
+        letter-spacing: 0.1em;
     }
 
     .forest-viewport {
-        width: min(100%, 540px);
-        height: auto;
-        aspect-ratio: 4 / 3;
+        width: 100%;
         justify-self: center;
     }
+}
 
-    .home-page .forest-viewport {
-        width: min(100%, 800px);
+@media (max-width: 619px) {
+    .portfolio-masthead {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: auto;
     }
 
-    .forest-nav {
-        width: 72%;
+    .identity-panel {
+        min-height: 34svh;
+        padding: 1rem clamp(0.75rem, 5vw, 2rem);
     }
 
-    .about-section,
-    .about-section.reverse {
+    .main-name {
+        font-size: min(12.5vw, 4rem);
+    }
+
+    .forest-viewport {
+        width: min(100%, max(260px, calc(66svh - 7rem)));
+        justify-self: center;
+    }
+}
+
+@media (max-width: 820px) {
+    .about-section.reverse, .about-valorant-images {
         grid-template-columns: 1fr;
     }
 
-    .about-section.reverse .about-copy,
-    .about-section.reverse .about-image {
-        order: initial;
-    }
-
     .about-image {
-        width: min(100%, 540px);
-        margin: 0 auto;
-    }
-
-    .about-tile {
-        width: min(100%, 540px);
+        order: 0;
+        width: min(100%, 520px);
         justify-self: center;
     }
 
+    .project {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .project-actions {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    }
 }
 
 @media (max-width: 520px) {
@@ -539,41 +632,268 @@ body.site-page {
         min-height: 38svh;
     }
 
-    .main-name {
-        font-size: clamp(1.6rem, 7vw, 2.4rem);
-    }
-
-    .site-nav a {
-        padding: 0.6rem 0.75rem;
-    }
-
-    .home-page .forest-viewport {
-        aspect-ratio: 1;
-    }
-
-    .forest-nav {
-        width: 84%;
-    }
-
-    .forest-nav a {
-        padding: 0.5rem 0.85rem;
-    }
-
     .subpage-forest-header {
-        height: clamp(300px, 48svh, 430px);
+        width: calc(100% - 2.75rem);
+        height: clamp(225px, 34svh, 320px);
     }
 
-    .projects-page .subpage-forest-header {
-        height: clamp(260px, 40svh, 360px);
+    .subpage-heading {
+        padding-top: 2.75rem;
+    }
+
+    .project-stack {
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+
+    .project, .about-copy .prism-face {
+        padding: 1.9rem 1.55rem;
+    }
+
+    .project-actions {
+        min-width: 0;
+    }
+
+    .project-actions a {
+        font-size: 0.72rem;
+        padding-inline: 0.5rem;
     }
 }
 
+@media (max-width: 520px) and (max-height: 640px) {
+    .identity-panel {
+        min-height: 35svh;
+        padding-block: .5rem;
+    }
+
+    .portfolio-masthead {
+        padding-bottom: .5rem;
+    }
+}
+
+@container (max-width: 360px) {
+    .key-github {
+        left: 58%;
+        width: 36%;
+    }
+
+    .key-youtube, .key-twitch {
+        bottom: -6%;
+    }
+}
+
+/* Only an iPhone in laptop posture gets the two-pane controls. */
+:where(html.duo-laptop) {
+    --upper-pane: env(viewport-segment-height 0 0, 50dvh);
+    --lower-top: env(viewport-segment-top 0 1, 50dvh);
+    --lower-pane: min(env(viewport-segment-height 0 1, 50dvh), calc(100dvh - var(--lower-top)));
+    --deck-gap: clamp(22px, calc(var(--lower-pane) * .09), 36px);
+    --deck-height: calc(var(--lower-pane) - 2 * var(--deck-gap) - env(safe-area-inset-bottom, 0px));
+
+    body.site-page {
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    .site-page .site-shell {
+        height: var(--upper-pane);
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+        padding: 0;
+    }
+
+    /* Match the smooth edge of the 3D cards on the text and photos. */
+    #reading-pane {
+        --hinge-fade: 48px;
+        --pane-mask: linear-gradient(to top,
+            transparent, rgb(0 0 0 / .16) calc(var(--hinge-fade) * .25),
+            rgb(0 0 0 / .84) calc(var(--hinge-fade) * .75), black var(--hinge-fade));
+        -webkit-mask-image: var(--pane-mask);
+        mask-image: var(--pane-mask);
+        scroll-padding-bottom: var(--hinge-fade);
+    }
+
+    /* Keep the blur inside the masked scroller, above the forest canvas. */
+    #reading-pane::after {
+        content: "";
+        display: block;
+        position: sticky;
+        bottom: 0;
+        z-index: 601;
+        height: var(--hinge-fade);
+        margin-top: calc(-1 * var(--hinge-fade));
+        pointer-events: none;
+        -webkit-backdrop-filter: blur(4px);
+        backdrop-filter: blur(4px);
+        -webkit-mask-image: linear-gradient(transparent, black 85%);
+        mask-image: linear-gradient(transparent, black 85%);
+    }
+
+    .home-page .portfolio-masthead {
+        display: block;
+        min-height: 0;
+        padding: 0;
+    }
+
+    .identity-panel {
+        min-height: var(--upper-pane);
+        padding: 12px 5vw;
+        align-items: center;
+    }
+
+    .main-name {
+        font-size: min(12vw, calc(var(--upper-pane) * .27), 6rem);
+    }
+
+    .tagline {
+        margin-top: min(3vw, 1rem);
+        max-width: 90vw;
+        text-align: center;
+        text-wrap: balance;
+    }
+
+    .subpage-forest-header {
+        margin-top: 1.25rem;
+        height: clamp(135px, calc(var(--upper-pane) * .55), 220px);
+    }
+
+    .subpage-heading {
+        padding: 0;
+    }
+
+    .subpage-forest-header .back-link {
+        display: none;
+    }
+
+    .page-content {
+        padding-block: 1.75rem;
+    }
+
+    .forest-viewport {
+        display: block;
+        position: fixed;
+        z-index: 600;
+        top: calc(var(--lower-top) + var(--deck-gap));
+        left: 6%;
+        width: 88%;
+        max-width: none;
+        height: var(--deck-height);
+    }
+
+    .forest-viewport .prism-face {
+        aspect-ratio: auto;
+        height: 100%;
+        border-radius: 2rem;
+    }
+
+    .site-page .theme-picker {
+        top: calc(var(--lower-top) + var(--deck-gap) + 11px);
+        left: 50%;
+    }
+
+    .forest-nav {
+        --cap: clamp(48px, calc(var(--deck-height) * .22), 76px);
+        --overhang: calc(var(--cap) * -.19);
+        --side: max(-4cqw, calc(var(--cap) * -.28));
+        --row: max(70px, 31%);
+    }
+
+    .forest-nav > * {
+        width: 25%;
+        height: calc(100% - var(--row) - var(--cap));
+        border-radius: 3cqw;
+        font-size: clamp(1rem, 3.2cqw, 2rem);
+        letter-spacing: .12em;
+        text-indent: .12em;
+    }
+
+    .key-about, .key-projects, .key-github { top: var(--row); }
+    .key-about { left: 6%; }
+    .forest-nav .key-projects { left: 34.5%; width: 31%; }
+    .key-github { left: 69%; }
+
+    .forest-nav .corner {
+        width: calc(var(--cap) * 1.18);
+        height: var(--cap);
+        border-radius: calc(var(--cap) * .34);
+    }
+
+    .key-twitter, .key-back { top: var(--overhang); }
+    .key-youtube, .key-twitch { bottom: var(--overhang); }
+    .key-twitter, .key-youtube, .key-back { left: var(--side); }
+    .key-twitch { right: var(--side); }
+
+    .forest-nav .key-back {
+        width: clamp(96px, 14cqw, 132px);
+        font: 600 clamp(.8rem, 1.7cqw, 1rem)/1 var(--mono);
+    }
+
+    .forest-nav .key-next {
+        left: 8%;
+        top: var(--row);
+        width: 37%;
+        height: 48%;
+    }
+
+    .forest-nav .joystick {
+        --diameter: min(31cqw, calc(var(--deck-height) * .73));
+        width: var(--diameter);
+        height: var(--diameter);
+        left: calc(75% - var(--diameter) / 2);
+        top: calc(55% - var(--diameter) / 2);
+        border-radius: 50%;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    .joystick:active { cursor: grabbing; }
+
+    @media (max-width: 820px) {
+        .forest-nav .joystick {
+            --diameter: min(30cqw, calc(var(--deck-height) - 92px));
+            top: calc(50% + 23px - var(--diameter) / 2);
+        }
+    }
+
+    /* Leave a full row for the theme picker when it no longer fits beside the cap. */
+    @media (max-width: 580px) {
+        .site-page .theme-picker { top: calc(var(--lower-top) + var(--deck-gap) + 51px); }
+        .forest-nav { --row: 108px; --cap: 46px; }
+        .forest-nav > * { letter-spacing: .04em; text-indent: .04em; }
+        .forest-nav .key-next {
+            left: 5%;
+            top: calc(var(--row) + (100% - var(--row)) * .06);
+            width: 41%;
+            height: calc((100% - var(--row)) * .78);
+            font-size: clamp(.95rem, 5cqw, 1.25rem);
+        }
+        .forest-nav .joystick {
+            --diameter: min(40cqw, calc(var(--deck-height) - 130px));
+            top: calc(var(--row) + (100% - var(--row)) * .45 - var(--diameter) / 2);
+        }
+    }
+}
+
+/* Keep the outgoing jellies visible until the fold animation settles. */
+html.duo-moving .home-page .site-shell {
+    height: 100dvh;
+    overflow: visible;
+}
+
+html.duo-moving .subpage-forest-header .back-link {
+    display: grid;
+    pointer-events: none;
+}
+
+html.duo-moving .theme-picker {
+    pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        transition-duration: 0.01ms !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
+    *, *::before, *::after {
+        transition: none !important;
     }
 }

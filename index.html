@@ -16,10 +16,12 @@
     <meta name="twitter:image" content="https://1haru.com/og.png">
     <title>Ari Gladstone</title>
     <link rel="icon" type="image/png" href="/favicon.png">
+    <script src="/portfolio/js/themes.js?v=7"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Zen+Old+Mincho:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/portfolio/css/site.css?v=20261127-02">
+    <link rel="stylesheet" href="/portfolio/css/themes.css?v=6">
+    <link rel="stylesheet" href="/portfolio/css/site.css?v=20261212-13">
 </head>
 <body class="site-page home-page">
     <div class="site-shell">
@@ -34,14 +36,28 @@
                 </div>
 
                 <figure class="forest-viewport" id="forest-window" aria-label="Procedurally generated three.js forest">
-                    <nav class="site-nav forest-nav" aria-label="site">
-                        <a href="/about/">about</a>
-                        <a href="/projects/">projects</a>
-                        <a href="https://github.com/haruval" target="_blank" rel="noopener">github</a>
-                        <a href="https://x.com/haruval" target="_blank" rel="noopener">twitter</a>
-                        <a href="https://www.youtube.com/watch?v=VPymSJ36nC0" target="_blank" rel="noopener">youtube</a>
-                        <a href="https://www.twitch.tv/harumilktea" target="_blank" rel="noopener">twitch</a>
-                    </nav>
+                    <div class="prism-face">
+                        <nav class="site-nav forest-nav" aria-label="site">
+                            <a class="key-about" href="/about/">about</a>
+                            <a class="key-projects" href="/projects/">projects</a>
+                            <a class="key-github" href="https://github.com/haruval" target="_blank" rel="noopener">github</a>
+                            <a class="corner key-twitter" href="https://x.com/haruval" target="_blank" rel="noopener" aria-label="Twitter">
+                                <svg aria-hidden="true" viewBox="0 0 24 24">
+                                    <path d="M23.6 4.9c-.85.38-1.77.64-2.73.75a4.77 4.77 0 0 0 2.09-2.63c-.92.55-1.94.94-3.02 1.16A4.76 4.76 0 0 0 11.83 8.52 13.5 13.5 0 0 1 2.03 3.55a4.76 4.76 0 0 0 1.47 6.36 4.74 4.74 0 0 1-2.16-.6c0 2.34 1.64 4.28 3.82 4.72a4.8 4.8 0 0 1-2.15.08 4.76 4.76 0 0 0 4.44 3.3A9.55 9.55 0 0 1 .4 19.38a13.5 13.5 0 0 0 20.8-11.4v-.62a9.65 9.65 0 0 0 2.4-2.46Z"/>
+                                </svg>
+                            </a>
+                            <a class="corner key-youtube" href="https://www.youtube.com/watch?v=VPymSJ36nC0" target="_blank" rel="noopener" aria-label="YouTube">
+                                <svg aria-hidden="true" viewBox="0 0 24 24">
+                                    <path fill-rule="evenodd" d="M12 3.5c-2.5 0-7 .05-9.25.63a3.04 3.04 0 0 0-2.12 2.12C.1 8.25 0 10.25 0 12s.1 3.75.63 5.75a3.04 3.04 0 0 0 2.12 2.12c2.25.58 6.75.63 9.25.63s7-.05 9.25-.63a3.04 3.04 0 0 0 2.12-2.12C23.9 15.75 24 13.75 24 12s-.1-3.75-.63-5.75a3.04 3.04 0 0 0-2.12-2.12C19 3.55 14.5 3.5 12 3.5ZM9.6 8.25v7.5L16.1 12Z"/>
+                                </svg>
+                            </a>
+                            <a class="corner key-twitch" href="https://www.twitch.tv/harumilktea" target="_blank" rel="noopener" aria-label="Twitch">
+                                <svg aria-hidden="true" viewBox="0 0 24 24">
+                                    <path fill-rule="evenodd" d="M6 1h16v11l-6 6h-4l-4.5 4.5V18H2V5Zm1.5 1.5v12H11v3l3-3h3l3.5-3.5V2.5ZM12 6h1.6v5H12Zm4.5 0h1.6v5h-1.6Z"/>
+                                </svg>
+                            </a>
+                        </nav>
+                    </div>
                 </figure>
             </section>
         </main>
@@ -49,42 +65,6 @@
 
     <canvas class="forest-canvas-page" id="forest-scene" aria-hidden="true"></canvas>
 
-    <script type="module">
-        import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
-
-        const forestWindow = document.getElementById('forest-window');
-        const overlapText = document.querySelectorAll('.main-name, .tagline');
-
-        function updateTextInversion() {
-            const forestRect = forestWindow.getBoundingClientRect();
-
-            for (const element of overlapText) {
-                const textRect = element.getBoundingClientRect();
-                const overlapsVertically = forestRect.bottom > textRect.top && forestRect.top < textRect.bottom;
-                const cut = overlapsVertically
-                    ? Math.min(Math.max(forestRect.left - textRect.left, 0), textRect.width)
-                    : textRect.width;
-
-                element.style.setProperty('--forest-text-cut', `${cut}px`);
-            }
-        }
-
-        const textInversionObserver = new ResizeObserver(updateTextInversion);
-        textInversionObserver.observe(forestWindow);
-        for (const element of overlapText) textInversionObserver.observe(element);
-        window.addEventListener('resize', updateTextInversion);
-        requestAnimationFrame(updateTextInversion);
-
-        mountForestScene({
-            canvas: document.getElementById('forest-scene'),
-            maxPixelRatio: 1.5,
-            transparent: true,
-            inkColor: 0x8c8cff,
-            insetPass: {
-                element: forestWindow,
-                inkColor: 0xffffff,
-            },
-        });
-    </script>
+    <script type="module" src="/portfolio/js/floating-ui.js?v=14"></script>
 </body>
 </html>

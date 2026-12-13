@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>forest</title>
     <link rel="icon" type="image/png" href="/favicon.png">
+    <script src="/portfolio/js/themes.js?v=8" data-palette-only></script>
+    <link rel="stylesheet" href="/portfolio/css/themes.css?v=6">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,8 +26,8 @@
 
         body {
             font-family: 'Inter', sans-serif;
-            background: #d9d9d9;
-            color: #303030;
+            background: var(--page);
+            color: var(--ink);
             overflow: hidden;
         }
 
@@ -33,8 +35,8 @@
             position: fixed;
             inset: 0;
             display: block;
-            width: 100vw;
-            height: 100vh;
+            width: 100%;
+            height: 100%;
         }
 
         .ui {
@@ -46,7 +48,7 @@
         .back {
             top: 1.5rem;
             left: 1.75rem;
-            color: rgba(48, 48, 48, 0.55);
+            color: var(--ink);
             text-decoration: none;
             font-size: 0.85rem;
             letter-spacing: 0.12em;
@@ -56,7 +58,7 @@
         }
 
         .back:hover {
-            color: #303030;
+            color: var(--accent);
             transform: translateX(-4px);
         }
 
@@ -71,7 +73,6 @@
             font-size: 0.95rem;
             font-weight: 700;
             letter-spacing: 0.3em;
-            color: rgba(48, 48, 48, 0.85);
         }
 
         .title .dist {
@@ -79,7 +80,7 @@
             font-size: 0.72rem;
             font-weight: 400;
             letter-spacing: 0.18em;
-            color: rgba(48, 48, 48, 0.42);
+            color: var(--detail);
         }
 
         .credit {
@@ -89,7 +90,7 @@
             text-align: right;
             font-size: 0.68rem;
             letter-spacing: 0.14em;
-            color: rgba(48, 48, 48, 0.32);
+            color: var(--detail);
             pointer-events: none;
         }
 
@@ -103,7 +104,6 @@
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.85rem;
             letter-spacing: 0.1em;
-            color: rgba(48, 48, 48, 0.6);
         }
 
         .fade-in {
@@ -138,20 +138,30 @@
     <script type="module">
         import { mountForestScene } from './js/main.js?v=20260826-17';
 
-        const api = mountForestScene({
-            canvas: document.getElementById('scene'),
-            fallback: document.getElementById('fallback'),
-        });
-
-        document.getElementById('credit').textContent =
-            'seed ' + api.seed + ' // procedurally generated :3 // built on three.js';
-
+        let api;
         const distEl = document.getElementById('dist');
         function tickDist() {
             distEl.textContent = Math.max(0, Math.floor(api.distance())) + ' m walked';
         }
-        tickDist();
+
+        function start() {
+            api = mountForestScene({
+                canvas: document.getElementById('scene'),
+                fallback: document.getElementById('fallback'),
+                maxPixelRatio: 1.5,
+                transparent: true,
+                inkColor: getComputedStyle(document.documentElement).getPropertyValue('--forest').trim(),
+            });
+            document.getElementById('credit').textContent =
+                'seed ' + api.seed + ' // procedurally generated :3 // built on three.js';
+            tickDist();
+        }
+
+        start();
         setInterval(tickDist, 500);
+        window.addEventListener('pageshow', event => {
+            if (event.persisted) start();
+        });
     </script>
 </body>
 </html>
