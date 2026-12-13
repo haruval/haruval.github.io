@@ -2,7 +2,7 @@ import * as THREE from '/portfolio/vendor/three/three.module.js';
 import { mountForestScene } from '/fun/forest/js/main.js?v=20260826-17';
 import { inkMat } from '/fun/forest/js/builders.js';
 import { makeLettering, animateLetters } from './lettering.js?v=5';
-import { jellyBox, jellyMaterial } from './jelly.js?v=9';
+import { jellyBox, jellyMaterial, paneFade } from './jelly.js?v=10';
 import { scrollJoystick } from './joystick.js';
 import { foldMotion } from './fold-motion.js?v=2';
 
@@ -39,6 +39,7 @@ const flipY = new THREE.Matrix4().makeScale(1, -1, 1);
 const css = new THREE.Matrix4();
 const ink = { value: null };
 const resolution = { value: new THREE.Vector2() };
+const paneEdge = { value: new THREE.Vector2() };
 
 // All panels and the name share these color uniforms.
 const palette = {};
@@ -62,7 +63,7 @@ function syncPalette() {
 document.addEventListener('themechange', syncPalette);
 
 const paper = new THREE.ShaderMaterial({
-    uniforms: palette,
+    uniforms: { ...palette, ink, resolution, paneEdge },
     vertexShader: `
         varying vec2 coords;
         varying vec3 side;
@@ -76,11 +77,14 @@ const paper = new THREE.ShaderMaterial({
         varying vec2 coords;
         varying vec3 side;
         uniform vec3 face, paper, accent;
+        uniform sampler2D ink;
+        uniform vec2 resolution;
+        ${paneFade}
         void main() {
             vec2 distancePx = min(coords, 1. - coords) / max(fwidth(coords), vec2(.00001));
             float border = 1. - smoothstep(.4, 1.4, min(distancePx.x, distancePx.y));
             vec3 color = side.z > .5 ? paper : mix(face, paper, .22 + .46 * coords.y);
-            gl_FragColor = vec4(mix(color, accent, border * .76), 1.);
+            gl_FragColor = fadeAtHinge(vec4(mix(color, accent, border * .76), 1.));
         }
     `,
 });
@@ -89,7 +93,9 @@ const socket = document.querySelector('.joystick');
 const joystick = socket && scrollJoystick(socket, readingPane, reduced);
 
 function makeJelly(kind, colors = palette) {
-    const material = jellyMaterial({ ink, resolution, ...colors }, kind);
+    const uniforms = { ink, resolution, ...colors };
+    if (kind === 'header' || kind === 'bio' || kind === 'card') uniforms.paneEdge = paneEdge;
+    const material = jellyMaterial(uniforms, kind);
     const mesh = new THREE.Mesh(jellyBox, material);
     material.uniforms.dimensions = { value: mesh.scale };
     return mesh;
@@ -399,6 +405,20 @@ function draw(renderer, item, rect, width, height) {
     if (item.letters && !item.anchor.classList.contains('rendered-heading')) item.anchor.classList.add('rendered-heading');
 }
 
+// Follow the animated pane boundary. Retract the fade as the last card
+// scrolls fully into view, whether scrolled by touch, keyboard or joystick.
+function updatePaneEdge(height, clipHeight, fold) {
+    const remaining = readingPane.scrollHeight - readingPane.clientHeight - readingPane.scrollTop;
+    const depth = Math.max(0, Math.min(56, clipHeight * .14, remaining));
+    const fade = Math.round(depth * THREE.MathUtils.clamp(fold, 0, 1));
+    const size = fade + 'px';
+    if (readingPane.style.getPropertyValue('--hinge-fade') !== size) {
+        readingPane.style.setProperty('--hinge-fade', size);
+    }
+    const ratio = canvas.height / height;
+    paneEdge.value.set((height - clipHeight) * ratio, fade * ratio);
+}
+
 let last = performance.now();
 let time = 0;
 function renderUI(renderer) {
@@ -413,7 +433,9 @@ function renderUI(renderer) {
     const { width, height } = canvas.getBoundingClientRect();
     const folded = !!layout.getPropertyValue('--upper-pane');
     joystick?.update(dt, folded && !menu.anchor.inert);
-    const clipHeight = folded ? readingPane.clientHeight : height;
+    const clipHeight = folded ? readingPane.getBoundingClientRect().height : height;
+    if (folded && !mainName) updatePaneEdge(height, clipHeight, motion.amount);
+    else paneEdge.value.set(0, 0);
     for (const item of objects) {
         const rect = item.anchor.getBoundingClientRect();
         item.inPane = folded && !mainName && item.kind !== 'menu' && item.kind !== 'track';
@@ -426,7 +448,7 @@ function renderUI(renderer) {
 
     // Use the forest's own renderer after the walk has drawn. Its alpha
     // channel replaces the rectangular inset on main with a prism silhouette.
-    if (objects.some(item => item.visible && item.kind !== 'photo')) {
+    if (objects.some(item => item.visible && (item.kind !== 'photo' || paneEdge.value.y > 0))) {
         if (!ink.value || resolution.value.x !== canvas.width || resolution.value.y !== canvas.height) {
             ink.value?.dispose();
             resolution.value.set(canvas.width, canvas.height);

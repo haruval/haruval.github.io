@@ -702,6 +702,33 @@ a {
         padding: 0;
     }
 
+    /* Match the smooth edge of the 3D cards on the text and photos. */
+    #reading-pane {
+        --hinge-fade: 48px;
+        --pane-mask: linear-gradient(to top,
+            transparent, rgb(0 0 0 / .16) calc(var(--hinge-fade) * .25),
+            rgb(0 0 0 / .84) calc(var(--hinge-fade) * .75), black var(--hinge-fade));
+        -webkit-mask-image: var(--pane-mask);
+        mask-image: var(--pane-mask);
+        scroll-padding-bottom: var(--hinge-fade);
+    }
+
+    /* Keep the blur inside the masked scroller, above the forest canvas. */
+    #reading-pane::after {
+        content: "";
+        display: block;
+        position: sticky;
+        bottom: 0;
+        z-index: 601;
+        height: var(--hinge-fade);
+        margin-top: calc(-1 * var(--hinge-fade));
+        pointer-events: none;
+        -webkit-backdrop-filter: blur(4px);
+        backdrop-filter: blur(4px);
+        -webkit-mask-image: linear-gradient(transparent, black 85%);
+        mask-image: linear-gradient(transparent, black 85%);
+    }
+
     .home-page .portfolio-masthead {
         display: block;
         min-height: 0;

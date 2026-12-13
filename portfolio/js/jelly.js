@@ -47,9 +47,24 @@ const vertexShader = `
     }
 `;
 
+// Restore the forest captured before drawing the reading pane. The two
+// distances are in framebuffer pixels, measured from the bottom of the canvas.
+export const paneFade = `
+    uniform vec2 paneEdge;
+    vec4 fadeAtHinge(vec4 color) {
+        float y = gl_FragCoord.y - paneEdge.x;
+        if (paneEdge.y <= 0. || y >= paneEdge.y) return color;
+        vec4 forest = texture2D(ink, gl_FragCoord.xy / resolution);
+        return mix(forest, color, smoothstep(0., paneEdge.y, y));
+    }
+`;
+
 const fragmentShader = `
     uniform sampler2D ink;
     uniform vec2 resolution;
+    #ifdef READING_PANE
+        ${paneFade}
+    #endif
     uniform vec3 dimensions;
     uniform vec3 light, face, accent, page, glint, paper;
     #ifdef TRANSLUCENT
@@ -218,11 +233,15 @@ const fragmentShader = `
             if (capSize.x > 0.) color *= .76 + .24 * smoothstep(8., 32., length(max(d, 0.)));
         #endif
         gl_FragColor = vec4(color, opacity);
+        #ifdef READING_PANE
+            gl_FragColor = fadeAtHinge(gl_FragColor);
+        #endif
     }
 `;
 
 export function jellyMaterial(uniforms, kind) {
     const defines = {};
+    if (uniforms.paneEdge) defines.READING_PANE = 1;
     const transparent = kind === 'track' || kind === 'thumb';
     if (kind === 'bead' || kind === 'handle' || kind === 'socket') defines.BEAD = 1;
     if (kind === 'handle') defines.HANDLE = 1;
