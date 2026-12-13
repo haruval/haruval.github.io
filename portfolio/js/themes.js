@@ -4,20 +4,15 @@
     const key = 'portfolio-theme';
     const root = document.documentElement;
 
-    // Safari identifies the Duo as an iPhone. Compare the full display's
-    // aspect ratio so rotation and Safari's changing toolbars don't matter.
+    // Safari can report the outer screen's dimensions even on the inner display.
+    // Stacked segments distinguish an iPhone in laptop pose from a book fold.
     if (/\biPhone\b/i.test(navigator.userAgent)) {
         const laptop = matchMedia('(device-posture: folded) and (vertical-viewport-segments: 2)');
         function syncLayout() {
-            const { width, height } = window.screen;
-            const ratio = Math.max(width, height) / Math.min(width, height);
-            // Allow for rounding of the Duo's 2670 × 1878 inner display in CSS pixels.
-            const innerDisplay = Math.abs(ratio - 2670 / 1878) < .02;
-            root.classList.toggle('duo-laptop', innerDisplay && laptop.matches);
+            root.classList.toggle('duo-laptop', laptop.matches);
         }
         syncLayout();
         laptop.addEventListener('change', syncLayout);
-        window.addEventListener('resize', syncLayout);
         window.addEventListener('pageshow', syncLayout);
     }
 
