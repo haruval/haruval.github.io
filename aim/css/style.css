@@ -77,7 +77,6 @@ h1, h2, h3 { font-family: Jersey; font-weight: 400; text-transform: uppercase; m
 
 /* the sheet */
 .rhead { display: flex; align-items: center; gap: 22px; padding: 10px 20px; margin-bottom: 12px; flex-wrap: wrap; }
-.rhead img { width: 64px; height: 64px; image-rendering: pixelated; background: #2a0a10; }
 .rhead .who { background: none; border: 0; border-bottom: 2px dashed var(--line2); width: 9em; font-size: 28px; }
 .rhead .big { font: 44px/1 Jersey; text-transform: uppercase; }
 .rhead .mid { flex: 1; display: flex; gap: 20px; align-items: baseline; justify-content: center; flex-wrap: wrap; }

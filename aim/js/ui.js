@@ -80,7 +80,7 @@ export class UI {
     const stat = b.calc === 'vt-energy'
       ? `<span>${Math.round(ev.energy)} energy</span>` : '';
     return `<div class="page">${this.top('Play', this.picker() + `<span class="sp"></span><button class="btn red" data-a="runall">Run benchmark (${ev.total})</button>`)}
-      <div class="panel rhead"><img alt="" src="${this.thumb('wolf')}"><input class="who" type="text" maxlength="18" value="${esc(app.settings.name)}" data-s="name" aria-label="Player name">
+      <div class="panel rhead"><input class="who" type="text" maxlength="18" value="${esc(app.settings.name)}" data-s="name" aria-label="Player name">
         <div class="mid"><span>${b.name} ${t.name}</span><span class="big" style="color:${rc}">${ev.rank ? t.ranks[ev.rank - 1][0] + (ev.complete ? ' Complete' : '') : 'Unranked'}</span><span title="Progress to the next rank">+${pct(ev.progress)}%</span>${stat}</div>
         <span class="chip" title="${b.calc === 'vt-energy' ? 'Harmonic mean of your best scenario energy in each subcategory' : 'Weakest subcategory, judged on your best scenario in each'}">rank calculation: ${b.calc}</span><button class="btn sm" data-a="copy">Copy scores</button></div>
       <div class="gridwrap"><div class="rgrid"><div class="rr hd"><div></div><div></div><div>Scenario <small style="color:var(--mute)">${ev.played}/${ev.total}</small></div><div></div><div style="text-align:right;padding-right:14px">Score${vt ? ' <small style="color:var(--mute)">energy</small>' : ''}</div>
