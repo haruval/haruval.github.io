@@ -22,7 +22,7 @@ function readCookies() {
 }
 const writeCookie = (k, v, age = YEAR) => { document.cookie = `${k}=${v}; Path=${path()}; Max-Age=${age}; SameSite=Lax${secure()}`; };
 
-/** {"vt1:3": 712.4} -> "vt1!3-jts" style string. Keys are `${tier}:${index}`. */
+/** {"vt1:3": 712.4} -> "vt1!...jts" style string. Keys are `${tier}:${index}`. */
 export function packScores(scores) {
   const tiers = {};
   for (const [k, v] of Object.entries(scores)) {
@@ -45,6 +45,37 @@ const ls = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode or full */ } },
 };
+
+const CODE = 'haru1';
+const checksum = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(36); };
+
+function readCode(text) {
+  const tok = text.replace(/\s+/g, '').replace(/;+$/, '').split(';');
+  if (tok[0] !== CODE) throw new Error('That is not a save code');
+  const sum = tok.pop();
+  if (checksum(tok.join(';')) !== sum) throw new Error('That code is incomplete or was changed');
+  const packed = [], history = {};
+  for (let i = 1, sec = ''; i < tok.length; i++) {
+    if (tok[i] === 'S' || tok[i] === 'H') { sec = tok[i]; continue; }
+    const key = tok[i], body = tok[++i] || '';
+    if (sec === 'S') packed.push(`${key}!${body}`);
+    else if (sec === 'H' && /^[a-z0-9]+\.\d+$/.test(key)) {
+      let at = 0;
+      history[key.replace('.', ':')] = body.split('.').map((r) => r.split('-').map((x) => parseInt(x, 36)))
+        .filter((r) => r.length === 3 && r.every(Number.isFinite))
+        .map(([score, acc, min]) => [score / 100, acc / 1000, (at += min) * 60000]);
+    }
+  }
+  return { scores: unpackScores(packed.join('~')), history };
+}
+/** The JSON files older versions exported still work if you paste their contents. */
+function readLegacy(text) {
+  let d; try { d = JSON.parse(text); } catch { /* handled below */ }
+  if (d?.ultrafang !== 1) throw new Error('That is not a save code');
+  const history = {};
+  for (const [k, h] of Object.entries(d.history || {})) if (Array.isArray(h)) history[k] = h.map((r) => [0, 1, 2].map((i) => Number(r?.[i]) || 0));
+  return { scores: unpackScores(d.scores), history };
+}
 
 export class Store {
   constructor() {
@@ -88,14 +119,35 @@ export class Store {
     return prev;
   }
 
-  get runs() { return Object.values(this.history).reduce((a, h) => a + h.length, 0); }
+  /**
+   * The whole save as one line of text, in the style of a Valorant profile code:
+   *   haru1;S;<tier>;<scores>;...;H;<tier>.<row>;<runs>;...;<checksum>
+   * Numbers are base 36. A run is score-accuracy-minutes, minutes counted from the run before it.
+   */
+  toCode(withRuns = true) {
+    const out = [CODE, 'S'], b36 = (n) => Math.round(n).toString(36);
+    for (const part of packScores(this.scores).split('~')) if (part) out.push(...part.split('!'));
+    if (withRuns) {
+      out.push('H');
+      for (const [id, runs] of Object.entries(this.history)) {
+        let last = 0;
+        const body = runs.map(([score, acc, at]) => {
+          const min = Math.max(last, Math.round(at / 60000)), r = `${b36(score * 100)}-${b36(acc * 1000)}-${b36(min - last)}`;
+          last = min; return r;
+        });
+        if (body.length) out.push(id.replace(':', '.'), body.join('.'));
+      }
+    }
+    const text = out.join(';');
+    return `${text};${checksum(text)}`;
+  }
 
-  export() { return JSON.stringify({ ultrafang: 1, scores: packScores(this.scores), history: this.history }); }
-  import(text) {
-    const d = JSON.parse(text);
-    if (!d || d.ultrafang !== 1) throw new Error('not an ULTRAFANG save');
-    for (const [k, v] of Object.entries(unpackScores(d.scores))) if (v > this.best(k)) this.scores[k] = v;
-    for (const [k, h] of Object.entries(d.history || {})) if (Array.isArray(h) && h.length > (this.history[k]?.length || 0)) this.history[k] = h.slice(-40);
+  /** Merge a save code into this one: best scores and the longer run history win. Throws if it can't be read. */
+  fromCode(code) {
+    const text = String(code).trim();
+    const { scores, history } = text.startsWith('{') ? readLegacy(text) : readCode(text);
+    for (const [k, v] of Object.entries(scores)) if (v > this.best(k)) this.scores[k] = v;
+    for (const [k, h] of Object.entries(history)) if (h.length > (this.history[k]?.length || 0)) this.history[k] = h.slice(-40);
     this.saveScores(); ls.set('uf_history', this.history);
   }
   wipe() {

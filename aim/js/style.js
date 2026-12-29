@@ -1,7 +1,7 @@
 // The style meter: cosmetic, decays constantly, never touches the score.
 export const STYLE_RANKS = [
   ['D', 'OMESTICATED', '#5fa8ff'], ['C', 'URIOUS', '#4dff88'], ['B', 'ITEY', '#ffe94d'], ['A', 'PEX', '#ff9a2e'],
-  ['S', 'AVAGE', '#ff3b3b'], ['SS', 'NARLING', '#ff2a2a'], ['SSS', 'KINWALKER', '#ff1414'], ['ULTRA', 'FANG', '#ffd23f'],
+  ['S', 'AVAGE', '#ff3b3b'], ['SS', 'NARLING', '#ff2a2a'], ['SSS', 'KINWALKER', '#ff1414'], ['HELL', 'HOUND', '#ffd23f'],
 ];
 const STEP = 100;
 

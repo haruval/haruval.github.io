@@ -1,57 +1,62 @@
-// First-person paw and hand cannon. Drawn behind the targets, never over them.
+// First-person hand and silenced pistol: the mascot's own. Drawn behind the targets, never over them.
 import * as THREE from '../vendor/three.min.js';
-import { Builder, geo, xf, retroMaterial } from './mesh.js';
+import { Builder, geo, xf, mix, retroMaterial } from './mesh.js';
+import { PAL, addGun, addBuckle } from './mascot.js';
 import { mulberry32 } from './sim.js';
 
-export function buildViewmodel() {
-  const b = new Builder(mulberry32(5));
-  const fur = '#c4602a', cream = '#f1dcc0', pad = '#2a1016', steel = '#8e93a8', dark = '#2b2c3a', gold = '#ffce3a';
-  const o = { jitter: 0.09, warp: 0.02 };
-  // forearm with tufts
-  b.add(geo.taper6, xf({ p: [0.05, -0.2, 0.52], r: [Math.PI / 2 + 0.34, 0, 0], s: [0.15, 0.8, 0.14] }), fur, o);
-  for (let i = 0; i < 26; i++) {
-    const a = i * 2.4, z = 0.24 + (i % 7) * 0.085;
-    b.add(geo.cone3, xf({ p: [0.05 + Math.cos(a) * 0.125, -0.1 - (z - 0.24) * 0.34 + Math.sin(a) * 0.12, z], r: [1.95 * Math.sin(a) + 0.3, 0, -1.95 * Math.cos(a)], s: [0.05, 0.16, 0.05] }), i % 3 ? fur : '#8f3d17', o);
+function handGeo() { // fur
+  const rng = mulberry32(5), b = new Builder(rng), o = { jitter: 0.1, warp: 0.02 }, { fur, soot, glow } = PAL;
+  // forearm, with tufts
+  b.tube([[0.17, -0.5, 1.0, 0.17], [0.13, -0.4, 0.78, 0.16], [0.09, -0.29, 0.58, 0.145], [0.05, -0.18, 0.4, 0.125], [0.02, -0.1, 0.24, 0.1]], fur, { sides: 7, jitter: 0.1, warp: 0.01 });
+  for (let i = 0; i < 16; i++) {
+    const a = i * 2.4, z = 0.56 + (i % 6) * 0.07;
+    b.add(geo.cone3, xf({ p: [0.09 + (z - 0.58) * 0.19 + Math.cos(a) * 0.14, -0.29 - (z - 0.58) * 0.5 + Math.sin(a) * 0.135, z], r: [1.95 * Math.sin(a) + 0.3, 0, -1.95 * Math.cos(a)], s: [0.055, 0.17, 0.05] }), i % 3 ? fur : soot, o);
   }
-  b.add(geo.cyl6, xf({ p: [0.02, -0.1, 0.33], r: [Math.PI / 2 + 0.2, 0, 0], s: [0.125, 0.06, 0.115] }), dark, { jitter: 0.05 });
-  for (let i = 0; i < 6; i++) { const a = i * 1.047; b.add(geo.cone4, xf({ p: [0.02 + Math.cos(a) * 0.14, -0.1 + Math.sin(a) * 0.13, 0.33], r: [0, 0, a - Math.PI / 2], s: [0.022, 0.08, 0.022] }), steel); }
-  // paw
-  b.add(geo.ico1, xf({ p: [0.01, -0.07, 0.14], s: [0.14, 0.12, 0.15] }), fur, o);
+  // paw, fingers, claws
+  b.add(geo.ico1, xf({ p: [0.01, -0.07, 0.14], s: [0.135, 0.12, 0.155] }), soot, o);
+  for (let i = 0; i < 9; i++) { const a = -1.5 + i * 0.42; b.add(geo.cone3, xf({ p: [0.012 + Math.sin(a) * 0.115, -0.075 + Math.cos(a) * 0.105, 0.17 + (i % 3) * 0.03], r: [1.95 * Math.cos(a) + 0.2, 0, -1.95 * Math.sin(a)], s: [0.045, 0.13, 0.04] }), i % 3 ? soot : fur, o); }
   for (let i = 0; i < 4; i++) {
-    b.add(geo.ico0, xf({ p: [-0.085, -0.03 - i * 0.055, 0.05 + i * 0.012], s: [0.075, 0.038, 0.055] }), i < 3 ? cream : fur, o);
-    b.add(geo.cone4, xf({ p: [-0.15, -0.045 - i * 0.055, 0.03 + i * 0.012], r: [-0.5, 0, Math.PI / 2 + 0.4], s: [0.018, 0.08, 0.018] }), '#f6ead6');
+    b.add(geo.ico0, xf({ p: [-0.08, -0.03 - i * 0.055, 0.05 + i * 0.012], s: [0.075, 0.037, 0.055] }), i % 2 ? soot : mix(soot, fur, 0.4), o);
+    b.add(geo.cone4, xf({ p: [-0.15, -0.045 - i * 0.055, 0.03 + i * 0.012], r: [-0.5, 0, Math.PI / 2 + 0.4], s: [0.019, 0.095, 0.019] }), glow, { glow: 0.75 });
   }
-  b.add(geo.ico0, xf({ p: [0.085, 0.01, 0.06], r: [0, 0, 0.4], s: [0.035, 0.035, 0.085] }), cream, o);
-  b.add(geo.ico0, xf({ p: [0, -0.03, 0.28], s: [0.05, 0.02, 0.05] }), pad);
-  // hand cannon
-  b.add(geo.box, xf({ p: [0, -0.12, 0.1], r: [-0.28, 0, 0], s: [0.055, 0.2, 0.09] }), dark, o);
-  b.add(geo.box, xf({ p: [0, 0.045, -0.02], s: [0.07, 0.11, 0.3] }), steel, o);
-  b.add(geo.cyl6, xf({ p: [0, 0.045, -0.05], r: [Math.PI / 2, 0, 0], s: [0.068, 0.13, 0.068] }), dark, o);
-  b.add(geo.box, xf({ p: [0, 0.075, -0.34], s: [0.045, 0.05, 0.46] }), steel, o);
-  b.add(geo.box, xf({ p: [0, 0.022, -0.32], s: [0.05, 0.04, 0.4] }), dark, o);
-  b.add(geo.box, xf({ p: [0, 0.106, -0.32], s: [0.018, 0.018, 0.42] }), gold, { glow: 1 });
-  b.add(geo.box, xf({ p: [0.037, 0.05, -0.02], s: [0.01, 0.03, 0.2] }), gold, { glow: 1 });
-  b.add(geo.box, xf({ p: [-0.037, 0.05, -0.02], s: [0.01, 0.03, 0.2] }), gold, { glow: 1 });
-  b.add(geo.cone4, xf({ p: [0, 0.03, -0.58], r: [Math.PI, 0.78, 0], s: [0.03, 0.09, 0.03] }), '#e8ddca');
+  b.add(geo.ico0, xf({ p: [0.085, 0.01, 0.06], r: [0, 0, 0.4], s: [0.034, 0.034, 0.085] }), soot, o);
+  return b.build();
+}
+function gearGeo() { // gun, torn sleeve, straps
+  const b = new Builder(mulberry32(6)), { cloth, lining, strap, leather } = PAL;
+  addGun(b);
+  // sleeve, shredded at both ends
+  const C = [[0.015, -0.095, 0.225, 0.132], [0.03, -0.13, 0.3, 0.132], [0.05, -0.18, 0.4, 0.15], [0.085, -0.275, 0.56, 0.172]], rip = [0, 0.1, 0.02, 0.13, 0.05, 0.09, 0.0, 0.12, 0.03, 0.1, 0.06];
+  const at = (a, j, i, g = 0) => { const [x, y, z, r] = C[j], q = j === 3 ? rip[i % 11] : j === 0 ? -rip[(i + 4) % 11] * 0.35 : 0; return [x + Math.sin(a) * (r + g) + q * 0.2, y + Math.cos(a) * (r + g) * 0.95 - q * 0.55, z + q]; };
+  b.cloth(at, { cols: 11, rows: 3, color: cloth, lining, jitter: 0.12 });
+  // straps, buckled on top where you can see them
+  const mid = (z) => { let i = 0; while (i < 2 && z > C[i + 1][2]) i++; const k = (z - C[i][2]) / (C[i + 1][2] - C[i][2]); return C[i].map((v, j) => v + (C[i + 1][j] - v) * k); };
+  for (const [z, w, c] of [[0.29, 0.024, leather], [0.42, 0.02, strap]]) {
+    const ring = (a, j) => { const [x, y, , r] = mid(z + [-w, -w, w, w][j]), g = [0, 0.018, 0.018, 0][j]; return [x + Math.sin(a) * (r + g), y + Math.cos(a) * (r + g) * 0.95, z + [-w, -w, w, w][j]]; };
+    b.cloth(ring, { cols: 9, rows: 3, color: c, lining: c, jitter: 0.08 });
+    const [x, y, , r] = mid(z), a = -0.45; addBuckle(b, [x + Math.sin(a) * (r + 0.022), y + Math.cos(a) * (r + 0.022) * 0.95, z], [-1.2, a * 0.9, 0], w * 1.25, w * 1.45, 0.013);
+  }
+  return b.build();
+}
 
-  const mat = retroMaterial();
-  mat.uniforms.uFogDensity.value = 0; mat.uniforms.uAmb.value = 0.5; mat.uniforms.uTexel.value = 70; mat.uniforms.uFur.value = 0.75;
-  const mesh = new THREE.Mesh(b.build(), mat);
-  mesh.frustumCulled = false;
+export function buildViewmodel() {
+  const mk = (fur, texel, back) => { const m = retroMaterial(), u = m.uniforms; u.uFogDensity.value = 0; u.uAmb.value = 0.5; u.uTexel.value = texel; u.uFur.value = fur; u.uBack.value = back; return m; };
+  const mats = [mk(0.75, 70, 0.2), mk(0.3, 60, 0.06)], mesh = new THREE.Group();
+  for (const [g, m] of [[handGeo(), mats[0]], [gearGeo(), mats[1]]]) { const x = new THREE.Mesh(g, m); x.frustumCulled = false; mesh.add(x); }
 
   const flashB = new Builder(mulberry32(9));
-  for (let i = 0; i < 7; i++) flashB.add(geo.cone3, xf({ r: [0, 0, i * 0.9], s: [0.045, 0.34 + (i % 3) * 0.12, 0.045] }), i % 2 ? '#fff3b0' : '#ff9a1f', { glow: 1 });
+  for (let i = 0; i < 7; i++) flashB.add(geo.cone3, xf({ r: [0, 0, i * 0.9], s: [0.035, 0.2 + (i % 3) * 0.08, 0.035] }), i % 2 ? '#fff3b0' : '#ff9a1f', { glow: 1 });
   const flashMat = retroMaterial(); flashMat.uniforms.uFogDensity.value = 0;
   const flash = new THREE.Mesh(flashB.build(), flashMat);
-  flash.position.set(0, 0.075, -0.64); flash.visible = false;
+  flash.position.set(0, 0.055, -0.86); flash.visible = false;
 
   const rig = new THREE.Group(); rig.add(mesh, flash);
   let kick = 0, kickV = 0, flashT = 0, sx = 0, sy = 0, hum = 0;
   return {
-    group: rig, mat,
+    group: rig,
     fire() { kickV += 13; flashT = 0.045; flash.rotation.z = Math.random() * 6; },
     beam(on) { hum = on ? 1 : 0; },
-    update(dt, dyaw, dpitch, time, left, accent) {
+    update(dt, dyaw, dpitch, time, left) {
       // spring recoil. Cosmetic only: the camera and the aim point never move.
       kickV += (-kick * 260 - kickV * 24) * dt; kick += kickV * dt;
       sx += (Math.max(-2.5, Math.min(2.5, dyaw)) * 0.012 - sx) * Math.min(1, dt * 14);
@@ -59,10 +64,10 @@ export function buildViewmodel() {
       const shake = hum * Math.sin(time * 90) * 0.0025, side = left ? -1 : 1;
       rig.scale.x = side;
       rig.position.set(side * 0.45 - sx, -0.37 - sy + Math.sin(time * 1.6) * 0.003 + shake, -1.34 + kick * 0.16);
-      rig.rotation.set(0.1 + kick * 0.62 + sy * 0.6, side * 0.3 + sx * 0.8, side * -0.1);
+      rig.rotation.set(0.1 + kick * 0.24 + sy * 0.6, side * 0.3 + sx * 0.8, side * -0.1);
       flashT -= dt; flash.visible = flashT > 0 || (hum > 0 && Math.sin(time * 60) > 0.1);
-      flash.scale.setScalar(hum ? 0.45 : 1);
-      mat.uniforms.uTime.value = time;
+      flash.scale.setScalar(hum ? 0.35 : 0.5); // small: it is silenced, and must stay clear of the crosshair
+      for (const m of mats) m.uniforms.uTime.value = time;
     },
   };
 }
@@ -88,7 +93,8 @@ export function buildFx() {
   let head = 0;
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
   const GORE = [[0.85, 0.03, 0.06], [0.6, 0.0, 0.04], [1, 0.16, 0.1], [0.98, 0.9, 0.8]];
-  const put = (o) => { Object.assign(parts[head], o); cols.set(o.c, head * 3); attr.needsUpdate = true; head = (head + 1) % MAX; };
+  let live = 0;
+  const put = (o) => { Object.assign(parts[head], o); head = (head + 1) % MAX; live = MAX; };
   return {
     mesh,
     burst(pos, r, mode, tint) {
@@ -103,18 +109,19 @@ export function buildFx() {
     spark(pos, c) {
       for (let i = 0; i < 4; i++) put({ x: pos.x, y: pos.y, z: pos.z, vx: (Math.random() - 0.5) * 9, vy: Math.random() * 7, vz: Math.random() * 6, s: 0.12, life: 0.22, max: 0.22, g: 20, rx: 0, c });
     },
-    clear() { for (const p of parts) p.life = 0; },
+    clear() { for (const p of parts) p.life = 0; mesh.count = live = 0; },
     update(dt) {
-      for (let i = 0; i < MAX; i++) {
-        const p = parts[i];
-        if (p.life > 0) {
-          p.life -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += dt * 9;
-          const k = Math.max(0, Math.min(1, p.life / p.max * 1.6)) * p.s;
-          M.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.rx, p.rx * 0.7, 0)), S.set(k, k, k));
-        } else M.makeScale(0, 0, 0);
-        mesh.setMatrixAt(i, M);
+      if (!live) return; // nothing flying, nothing to upload
+      let n = 0;
+      for (const p of parts) {
+        if (p.life <= 0 || (p.life -= dt) <= 0) continue;
+        p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += dt * 9;
+        const k = Math.min(1, p.life / p.max * 1.6) * p.s;
+        M.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.rx, p.rx * 0.7, 0)), S.set(k, k, k));
+        mesh.setMatrixAt(n, M); cols[n * 3] = p.c[0]; cols[n * 3 + 1] = p.c[1]; cols[n * 3 + 2] = p.c[2]; n++;
       }
-      mesh.instanceMatrix.needsUpdate = true;
+      mesh.count = live = n;
+      mesh.instanceMatrix.needsUpdate = attr.needsUpdate = true;
     },
   };
 }

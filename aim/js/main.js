@@ -19,6 +19,7 @@ const DEFAULTS = {
   volMaster: 0.7, volSfx: 0.8, volMusic: 0.35,
   name: 'player', bench: 'vt', tier: { vt: 0, vs: 0, v2: 0 },
 };
+const HUD_STEP = 1 / 30; // the HUD is DOM, and DOM is slow: never touch it at the full frame rate
 const RANGE_SPEC = { mode: 'click', move: 'static', count: 5, dist: 24, w: 30, h: 13, cy: 1, radius: 0.5, gap: 5, time: 1e9, points: 1, floor: -9 };
 
 class App {
@@ -52,7 +53,8 @@ class App {
     this.layout();
     this.ui.show('title');
     this.last = performance.now();
-    requestAnimationFrame((t) => this.frame(t));
+    this.loop = (t) => this.frame(t);
+    requestAnimationFrame(this.loop);
   }
 
   live() { return this.state === 'play' || this.state === 'count' || this.state === 'range'; }
@@ -78,7 +80,11 @@ class App {
     c.style.left = (Math.round(w * dpr / 2) - size / 2) / dpr + 'px'; c.style.top = (Math.round(h * dpr / 2) - size / 2) / dpr + 'px';
     this.drawCross();
   }
-  drawCross() {
+  /** Pass `moving` when only the firing error changed: skipped unless it shifts the lines by a visible amount. */
+  drawCross(moving = false) {
+    const step = Math.round(this.err * 4);
+    if (moving && step === this.crossStep) return;
+    this.crossStep = step;
     const c = $('cross'), g = c.getContext('2d');
     g.clearRect(0, 0, c.width, c.height);
     if (!this.live()) return;
@@ -96,7 +102,7 @@ class App {
     this.engine.setMenu(false);
     this.engine.setArena(row.theme, row.spec); this.engine.setTargets(this.sim, row.sp);
     this.sim.events.length = 0;
-    this.enterStage(`<h2>${this.ui.esc(row.n)}</h2><p>${row.spec.mode === 'click' ? 'Click the heads. Misses cost accuracy.' : row.spec.mode === 'track' ? 'Hold fire and stay on the head.' : 'Hold fire. Shred one head, snap to the next.'}</p>`);
+    this.enterStage(`<h2>${this.ui.esc(row.n)}</h2><p>${row.spec.mode === 'click' ? 'Click the heads' : row.spec.mode === 'track' ? 'Hold fire and track the head' : 'Hold fire and switch between heads'}</p>`);
   }
   startRange() {
     this.audio.unlock();
@@ -104,7 +110,7 @@ class App {
     this.sim = new Sim(RANGE_SPEC);
     this.view.reset(); this.mark = null;
     this.engine.setMenu(false); this.engine.setArena('Tracking', { ...RANGE_SPEC, range: true }); this.engine.setTargets(this.sim, 'wolf');
-    this.enterStage('<h2>KENNEL</h2><p>Free fire, plus a protractor for your sensitivity.</p>');
+    this.enterStage('<h2>KENNEL</h2>');
   }
   enterStage(html) {
     this.armHtml = html; this.state = 'arm'; this.count = 3.2; this.lastBeep = 9;
@@ -164,7 +170,7 @@ class App {
     const q = this.queue;
     if (!q) return this.quit('play');
     const i = q.indexOf(this.row.id);
-    if (i + 1 < q.length) this.start(q[i + 1], q); else this.quit('ranks');
+    if (i + 1 < q.length) this.start(q[i + 1], q); else this.quit('play');
   }
 
   onDown() {
@@ -187,7 +193,7 @@ class App {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (this.live() || this.state === 'arm') {
       if (k === 'r') { if (this.state === 'range') { this.view.reset(); this.mark = this.lastMark = null; } else this.restart(); e.preventDefault(); }
-      else if (k === 'escape' && this.state === 'arm') this.quit(this.row ? 'play' : 'title');
+      else if (k === 'escape' && this.state === 'arm') this.quit(this.row ? 'play' : 'options');
       else if (k === 'p') this.pause();
     } else this.ui.onKey(k, e);
   }
@@ -203,7 +209,8 @@ class App {
   set(id, v) { if (this.cache[id] !== v) { this.cache[id] = v; $(id).textContent = v; } }
   hud() {
     const s = this.sim, r = this.row, score = s.score, left = s.timeLeft;
-    this.set('h-time', left.toFixed(1)); $('h-time').className = left < 10 ? 'low' : '';
+    this.set('h-time', left.toFixed(1));
+    if (this.cache.low !== left < 10) { this.cache.low = left < 10; $('h-time').className = left < 10 ? 'low' : ''; }
     this.set('h-score', this.ui.num(score));
     this.set('h-acc', Math.round(100 * (s.spec.mode === 'track' ? (s.t ? s.stats.onTime / s.t : 0) : s.accuracy)) + '%');
     $('h-hp').firstElementChild.style.transform = `scaleX(${left / s.duration})`;
@@ -217,8 +224,8 @@ class App {
         $('s-word').innerHTML = w ? `<em>${w[0]}</em>${w[1]}` : ''; $('h-style').style.color = w ? w[2] : '#fff';
       }
       $('s-bar').firstElementChild.style.transform = `scaleX(${st.fill})`; $('s-bar').style.visibility = k < 0 ? 'hidden' : '';
-      const log = st.log.map((l) => l.text).join('|');
-      if (this.cache.log !== log) { this.cache.log = log; $('s-log').innerHTML = st.log.map((l) => `<div style="color:${l.color}">+ ${l.text}</div>`).join(''); }
+      const log = st.log.map((l) => `<div style="color:${l.color}">+ ${l.text}</div>`).join('');
+      if (this.cache.log !== log) { this.cache.log = log; $('s-log').innerHTML = log; }
     }
   }
   rangeHud() {
@@ -236,7 +243,7 @@ class App {
 
   // ---- main loop ----
   frame(now) {
-    requestAnimationFrame((t) => this.frame(t));
+    requestAnimationFrame(this.loop);
     const raw = (now - this.last) / 1000; this.last = now;
     const dt = Math.max(0, Math.min(raw, 0.1));
     if (raw > 0.5 && this.state === 'play') this.pause();
@@ -246,7 +253,7 @@ class App {
     if (this.state === 'count') {
       this.count -= dt; const n = Math.ceil(this.count);
       if (n !== this.lastBeep) { this.lastBeep = n; if (n > 0 && n <= 3) this.audio.beep(false); if (n <= 0) { this.audio.beep(true); this.state = 'play'; } }
-      $('h-count').innerHTML = this.state === 'play' ? '' : `${Math.min(3, n)}`;
+      this.set('h-count', this.state === 'play' ? '' : String(Math.min(3, n)));
       v.commit();
     } else if (this.state === 'play') {
       const s = this.sim, held = s.spec.mode !== 'click', firing = held && this.input.firing, d = this._d ||= { x: 0, y: 0, z: 0 };
@@ -258,14 +265,16 @@ class App {
         if (firing && s.onTarget) { this.tk = (this.tk || 0) + dt; if (this.tk > 0.055) { this.tk = 0; this.audio.tick(); } if (Math.random() < dt * 24) this.engine.fx.spark(s.onTarget, this.tint()); }
         this.err = firing ? Math.min(5, this.err + dt * 40) : this.err;
       }
-      this.style.update(dt); this.drain(); this.hud();
+      this.style.update(dt); this.drain();
+      if ((this.hudT = (this.hudT || 0) + dt) >= HUD_STEP) { this.hudT = 0; this.hud(); }
       this.audio.intensity = Math.max(0, this.style.rank);
       if (s.done) this.finish();
     } else if (this.state === 'range') {
-      this.sim.step(dt, null, false); this.drain(); v.commit(); this.rangeHud();
+      this.sim.step(dt, null, false); this.drain(); v.commit();
+      if ((this.hudT = (this.hudT || 0) + dt) >= HUD_STEP) { this.hudT = 0; this.rangeHud(); }
     } else v.commit();
 
-    if (this.err > 0) { this.err = this.input.firing && this.sim?.spec.mode !== 'click' ? this.err : Math.max(0, this.err - dt * 42); if (this.live()) this.drawCross(); }
+    if (this.err > 0) { this.err = this.input.firing && this.sim?.spec.mode !== 'click' ? this.err : Math.max(0, this.err - dt * 42); if (this.live()) this.drawCross(true); }
     if (this.sim) this.engine.syncTargets(this.sim);
     const mv = this.state === 'menu';
     this.engine.render(dt, v, { viewmodel: this.inGame() || this.state === 'result', dyaw, dpitch, menu: mv, mx: this.ui.mx, my: this.ui.my, mascot: this.ui.page === 'title' });
@@ -284,8 +293,8 @@ class App {
 }
 
 try {
-  window.ultrafang = new App();
+  window.trainer = new App();
 } catch (err) {
   console.error(err);
-  document.getElementById('ui').innerHTML = `<div class="center"><div class="panel pause"><h2>NO SIGNAL</h2><p>${String(err.message || err).replace(/</g, '&lt;')}</p><p>ULTRAFANG needs WebGL2. Turn on hardware acceleration, or try another browser.</p></div></div>`;
+  document.getElementById('ui').innerHTML = `<div class="center"><div class="panel pause"><h2>Could not start</h2><p>${String(err.message || err).replace(/</g, '&lt;')}</p><p>haru's aim trainer needs WebGL2. Turn on hardware acceleration, or try another browser.</p></div></div>`;
 }
