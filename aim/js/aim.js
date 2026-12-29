@@ -60,10 +60,3 @@ export function dirFromAngles(yawDeg, pitchDeg, out = { x: 0, y: 0, z: 0 }) {
   out.z = -Math.cos(y) * c;
   return out;
 }
-
-export function anglesFromPos(p) {
-  return {
-    yaw: Math.atan2(p.x, -p.z) * R2D,
-    pitch: Math.atan2(p.y, Math.hypot(p.x, p.z)) * R2D,
-  };
-}

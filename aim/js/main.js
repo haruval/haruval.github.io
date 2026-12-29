@@ -293,7 +293,7 @@ class App {
 }
 
 try {
-  window.trainer = new App();
+  new App(); // deliberately not kept on window: no handle for scripts to drive the view or the gun
 } catch (err) {
   console.error(err);
   document.getElementById('ui').innerHTML = `<div class="center"><div class="panel pause"><h2>Could not start</h2><p>${String(err.message || err).replace(/</g, '&lt;')}</p><p>haru's aim trainer needs WebGL2. Turn on hardware acceleration, or try another browser.</p></div></div>`;
