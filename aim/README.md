@@ -39,10 +39,24 @@ all the way around to the same post and compare how far your hand moved with the
 * **Viscose (`basic`)**: your rank is your weakest subcategory, judged on the best scenario in each.
   "Complete" means every single scenario is at that rank.
 
-The names, thresholds, rank colours and rank rules are the real ones. **The scenarios are recreations.**
-KovaaK's scenario files are not public in a form a web page can run, so targets, speeds and sizes were
-rebuilt from what is known and then tuned with a simulated player until its scores lined up with the
-thresholds. Treat a rank here as an estimate of your KovaaK's rank.
+The names, thresholds, rank colours and rank rules are the real ones. **The scenarios are recreations, and
+they are not equally close to the real thing.** Roughly from best to worst:
+
+* A few come straight from a published KovaaK's scenario file: sizes, speeds, counts, room and scoring.
+* VT Popcorn was measured from footage. How far its targets drift was only measured on Novice.
+* Many follow the file, published settings or description of a close relative. Where the exact target size was not
+  known, it was picked so that a simulated player scores what the real top 100 score.
+* For about a third, only the target count, scoring, kill time and size were matched to KovaaK's leaderboards and
+  descriptions. How their targets move is still a guess.
+
+All targets are round. Some of the real ones are upright cylinders (SmoothBot, Snake Track, the plazas and
+most "Air" scenarios except Air Angelic): here they have the right width but not the height, so aiming up and
+down is harder than it should be. Treat a rank here as an estimate of your KovaaK's rank. `scenario-
+notes/progress.json` in the repository lists the source of every scenario and how far to trust it.
+
+Some rows play by rules you may not expect, because the real ones do. Ground Plaza, Flicker Plaza, Air
+CELESTIAL, Air Pure and Air Spectral count down from 1000 until the last target falls, and what is left is the
+score. Reload scenarios have a magazine, shown next to the rank.
 
 Everything is hipfire. ADS and sniper crosshairs can be edited and exported, but there is no scoped aim.
 
