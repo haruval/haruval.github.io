@@ -32,6 +32,7 @@ export class Sim {
     this.events = []; // {type:'spawn'|'kill'|'hit'|'miss', ...} drained by the renderer each frame
     this.t = 0;
     this.stats = { shots: 0, hits: 0, kills: 0, dmg: 0, fireTime: 0, onTime: 0 };
+    this.ammo = spec.ammo ? spec.ammo[0] : 0; this.reload = 0; // ammo: [magazine, cost of a shot, refund on a hit]
     this.onTarget = null;
     this._d = { x: 0, y: 0, z: 0 };
     for (let i = 0; i < spec.count; i++) {
@@ -58,7 +59,7 @@ export class Sim {
     const old = initial ? null : { x: T.x, y: T.y, z: T.z };
     const planar = planarMovers.has(s.move);
     for (let tries = 0; tries < 24; tries++) {
-      if (planar) this.placePlanar(T, initial); else this.placePolar(T);
+      if (planar) this.placePlanar(T, initial); else if (s.move === 'bounce') this.placeBounce(T); else this.placePolar(T);
       if (tries < 20 && !this.isClear(T, old)) continue;
       break;
     }
@@ -123,6 +124,23 @@ export class Sim {
     }
   }
 
+  // KovaaK's Popcorn: bots strafing round a wedge-shaped room and jumping off the floor.
+  // Each new one takes one of the speed/jump pairs in `sets` and stands on one of the `spots`.
+  placeBounce(T) {
+    const s = this.spec, m = T.m, one = (a) => a[Math.min(a.length - 1, Math.floor(this.rng() * a.length))];
+    const a = one(s.spots) * D2R;
+    T.x = Math.sin(a) * s.dist; T.z = -Math.cos(a) * s.dist; T.y = s.floor + T.r;
+    [m.run, m.jump] = one(s.sets);
+    m.side = this.sign(); m.vy = 0; m.wait = this.pick(s.first); m.air = false;
+    this.headBounce(T, this.rng() < s.away ? 1 : 0);
+  }
+
+  /** Pick a heading: sideways as seen by the player, or diagonally toward/away. Total speed stays the same. */
+  headBounce(T, fb) {
+    const m = T.m, d = Math.hypot(T.x, T.z), rx = T.x / d, rz = T.z / d, k = m.run / Math.hypot(1, fb);
+    m.vx = (-rz * m.side + rx * fb) * k; m.vz = (rx * m.side + rz * fb) * k;
+  }
+
   launchAngle() {
     // avoid near-vertical launches: they read as standing still
     const lean = (this.spec.lean ?? 60) * D2R;
@@ -182,6 +200,24 @@ export class Sim {
         T.x += m.vx * dt; T.y += m.vy * dt - 0.5 * s.g * dt * dt; m.vy -= s.g * dt;
         if (T.y < cy - H - T.r * 2 && m.vy < 0) { this.placePlanar(T, false); T.age = 0; }
         return;
+
+      case 'bounce': {
+        T.x += m.vx * dt; T.z += m.vz * dt;
+        if (m.air) {
+          T.y += m.vy * dt - 0.5 * s.g * dt * dt; m.vy -= s.g * dt;
+          if (T.y <= s.floor + T.r && m.vy < 0) { // landed: the only moment it can change its mind
+            T.y = s.floor + T.r; m.vy = 0; m.air = false; m.wait = this.pick(s.ground);
+            if (this.rng() < s.swap) m.side = -m.side;
+            const q = this.rng(), d = Math.hypot(T.x, T.z);
+            this.headBounce(T, d > s.roam[1] ? -1 : d < s.roam[0] ? 1 : q < s.fb ? 1 : q < s.fb * 2 ? -1 : 0);
+          }
+        } else if ((m.wait -= dt) <= 0) { m.air = true; m.vy = m.jump; }
+        // side walls run straight out from the player, the back wall curves round them
+        const d = Math.hypot(T.x, T.z), rx = T.x / d, rz = T.z / d, across = -rz * m.vx + rx * m.vz, out = rx * m.vx + rz * m.vz;
+        if (Math.abs(Math.atan2(T.x, -T.z)) > s.wall * D2R && across * T.x > 0) { m.vx += 2 * across * rz; m.vz -= 2 * across * rx; m.side = -m.side; }
+        if ((d > s.far && out > 0) || (d < s.near && out < 0)) { m.vx -= 2 * out * rx; m.vz -= 2 * out * rz; }
+        return;
+      }
 
       case 'line':
         T.x += m.vx * dt;
@@ -307,9 +343,13 @@ export class Sim {
 
   /** One click. Only meaningful for 'click' scenarios. */
   shoot(dir) {
-    if (this.done) return null;
+    if (this.done || this.reload > 0) return null;
     this.stats.shots++;
-    const T = this.raycast(dir);
+    const T = this.raycast(dir), A = this.spec.ammo;
+    if (A) {
+      this.ammo = Math.min(A[0], this.ammo - A[1] + (T ? A[2] : 0));
+      if (this.ammo < A[1]) this.reload = this.spec.reload ?? 1;
+    }
     if (!T) { this.events.push({ type: 'miss', dir: { ...dir } }); return null; }
     this.stats.hits++;
     T.lastHit = this.t;
@@ -336,6 +376,7 @@ export class Sim {
     const n = Math.max(1, Math.ceil(dt / SUBSTEP)), h = dt / n;
     const held = this.spec.mode !== 'click';
     this.onTarget = null;
+    if (this.reload > 0 && (this.reload -= dt) <= 0) this.ammo = this.spec.ammo[0];
     for (let i = 0; i < n; i++) {
       for (const T of this.targets) {
         if (T.alive) { T.age += h; this.move(T, h); }
@@ -372,7 +413,7 @@ export class Sim {
 
   get score() {
     const s = this.stats, p = this.spec.points;
-    if (this.spec.mode === 'click') return s.kills * p * Math.sqrt(this.accuracy);
+    if (this.spec.mode === 'click') return s.kills * p * (this.spec.perKill ? 1 : Math.sqrt(this.accuracy)); // perKill: misses cost ammo, not score
     if (this.spec.curve) return p * (s.onTime / this.duration) ** this.spec.curve; // compressed scale: 1000 is perfect
     if (this.spec.mode === 'track') return s.onTime * p;
     return (s.dmg / this.spec.hp) * p; // each kill is worth p, partial damage pro rata

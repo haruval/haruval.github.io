@@ -34,7 +34,7 @@ export function buildArena(themeKey, spec) {
   const T = THEMES[themeKey], rng = mulberry32(themeKey.length * 97 + 13), b = new Builder(rng);
   const R = (a, c) => a + (c - a) * rng();
   const floorY = spec?.floor ?? -16;
-  const planar = !!spec?.w;
+  const planar = !!spec?.w, room = spec?.wall; // room: a wedge with the player at its point
 
   // cracked floor
   for (let ring = 0; ring < 9; ring++) {
@@ -49,7 +49,7 @@ export function buildArena(themeKey, spec) {
   }
 
   // broken pillars, kept out of the lane where targets live
-  const clear = planar ? Math.atan2(spec.w / 2 + 3, spec.dist) : ((spec?.az ?? 60) + 6) * Math.PI / 180;
+  const clear = room ? (room + 14) * Math.PI / 180 : planar ? Math.atan2(spec.w / 2 + 3, spec.dist) : ((spec?.az ?? 60) + 6) * Math.PI / 180;
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * Math.PI * 2, front = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     if (front < (spec?.menu ? 0.42 : 0.2)) continue; // keep the idol in view
@@ -68,7 +68,7 @@ export function buildArena(themeKey, spec) {
   }
 
   // the big fella, watching from behind the lane, with a machine halo
-  const by = planar ? (spec.cy || 0) + spec.h / 2 + 24 : 27;
+  const by = room ? 46 : planar ? (spec.cy || 0) + spec.h / 2 + 24 : 27;
   b.root = xf({ p: [0, by, -112], r: [0.12, 0, 0], s: 15 });
   beastSkull(b, T);
   for (let i = 0; i < 16; i++) {
@@ -91,6 +91,18 @@ export function buildArena(themeKey, spec) {
     }
     b.add(geo.box, xf({ p: [0, cy, z - 0.8], s: [w + 1, h + 1, 0.4] }), '#050103');
     for (const s of [-1, 1]) b.add(geo.taper6, xf({ p: [s * (w / 2 + 1.6), cy - 2, z], s: [1.7, h + 14, 1.7] }), T.stone, { jitter: 0.1, warp: 0.15 });
+  }
+
+  if (room) { // side walls run out from the player, the back wall curves round them; targets really do bounce off these
+    const D = spec.far + 1.5, W = room * Math.PI / 180 + 0.02, H = 24, th = 4, rows = H / th;
+    const P = (a, r, y) => [Math.sin(a) * r, floorY + y, -Math.cos(a) * r];
+    const quad = (a, b2, c, d, k) => { b.tri(a, b2, c, k); b.tri(a, c, d, k); b.tri(a, c, b2, k); b.tri(a, d, c, k); };
+    const n = Math.round(2 * W * D / 4.5);
+    for (let j = 0; j < rows; j++) {
+      const y0 = j * th, y1 = y0 + th * 0.985;
+      for (let i = 0; i < n; i++) { const a0 = -W + 2 * W * i / n, a1 = -W + 2 * W * (i + 0.985) / n; quad(P(a0, D, y0), P(a1, D, y0), P(a1, D, y1), P(a0, D, y1), (i + j) % 2 ? T.wall : T.stone2); }
+      for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const r0 = 4 + (D - 4) * i / 9, r1 = 4 + (D - 4) * (i + 0.985) / 9; quad(P(s * W, r0, y0), P(s * W, r1, y0), P(s * W, r1, y1), P(s * W, r0, y1), (i + j) % 2 ? T.stone2 : T.wall); }
+    }
   }
 
   const mat = retroMaterial();

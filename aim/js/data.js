@@ -13,7 +13,7 @@ export const BENCHMARKS = [
       { name: 'Clicking', color: '#CC0000', theme: 'Clicking', subs: [
         { name: 'Dynamic', color: '#F1C232', rows: [
           { n: 'VT Pasu Novice S5', short: 'VT Pasu', t: [555,660,745,800], s: {mode:'click', move:'float', count:4, dist:32, w:39.992, h:19.567, radius:0.948, speed:6.412, accel:90, jump:7.373, g:4.9, turn:[1,1.8], pause:0.5, hop:[0.5,1], hopChance:0.4, respawn:0.1, gap:7, floor:-18, points:10} },
-          { n: 'VT Popcorn Novice S5', short: 'VT Popcorn', t: [390,500,600,720], s: {mode:'click', move:'pop', count:4, dist:24, w:29.994, h:17.471, radius:0.842, speed:5.74, g:16.138, apex:[0.5,0.95], gap:6, floor:-16, points:10} },
+          { n: 'VT Popcorn Novice S5', short: 'VT Popcorn', t: [390,500,600,720], s: {mode:'click', move:'bounce', count:5, radius:0.4, dist:23.2, spots:[-31,-15.5,0,15.5,31], sets:[[7.3,10.1],[8.3,11],[9.4,11.8],[10.4,12.7]], g:6.86, wall:50, near:17, far:40, roam:[20,28], first:[0.1,0.22], ground:[0,0.3], swap:0.15, away:0.3, fb:0.25, floor:-1.48, gap:5, points:10, perKill:true, ammo:[100,20,40]} },
           { n: 'VT domiClick Novice S5', short: 'VT domiClick', t: [530,640,750,860], s: {mode:'click', move:'orbit', count:4, dist:22, radius:0.771, az:40, el:[-10,22], speed:[21.32,32.8], lean:40, gap:10, respawn:0.1, floor:-12, points:10} },
         ] },
         { name: 'Static', color: '#E06666', rows: [
@@ -60,7 +60,7 @@ export const BENCHMARKS = [
       { name: 'Clicking', color: '#CC0000', theme: 'Clicking', subs: [
         { name: 'Dynamic', color: '#F1C232', rows: [
           { n: 'VT Pasu Intermediate S5', short: 'VT Pasu', t: [770,850,930,980], s: {mode:'click', move:'float', count:4, dist:32, w:39.992, h:19.567, radius:0.783, speed:7.428, accel:90, jump:8.542, g:4.9, turn:[1,1.8], pause:0.5, hop:[0.5,1], hopChance:0.4, respawn:0.1, gap:7, floor:-18, points:10} },
-          { n: 'VT Popcorn Intermediate S5', short: 'VT Popcorn', t: [600,690,780,860], s: {mode:'click', move:'pop', count:4, dist:24, w:29.994, h:17.471, radius:0.791, speed:6.65, g:21.66, apex:[0.5,0.95], gap:6, floor:-16, points:10} },
+          { n: 'VT Popcorn Intermediate S5', short: 'VT Popcorn', t: [600,690,780,860], s: {mode:'click', move:'bounce', count:5, radius:0.374, dist:23.5, spots:[-46,-31,31,46], sets:[[10.5,15.8],[12,17.2],[13.5,18.6],[14.9,19.9]], g:16.76, wall:60, near:17, far:40, roam:[20,28], first:[0.1,0.22], ground:[0,0.3], swap:0.25, away:0.4, fb:0.35, floor:-1.48, gap:3, points:10, perKill:true, ammo:[100,20,35]} },
           { n: 'VT domiClick Intermediate S5', short: 'VT domiClick', t: [700,800,920,1010], s: {mode:'click', move:'orbit', count:4, dist:22, radius:0.566, az:40, el:[-10,22], speed:[24.7,38], lean:40, gap:10, respawn:0.1, floor:-12, points:10} },
         ] },
         { name: 'Static', color: '#E06666', rows: [
@@ -107,7 +107,7 @@ export const BENCHMARKS = [
       { name: 'Clicking', color: '#CC0000', theme: 'Clicking', subs: [
         { name: 'Dynamic', color: '#F1C232', rows: [
           { n: 'VT Pasu Advanced S5', short: 'VT Pasu', t: [910,1020,1110,1230], s: {mode:'click', move:'float', count:4, dist:32, w:39.992, h:19.567, radius:0.557, speed:8.445, accel:90, jump:9.711, g:4.9, turn:[1,1.8], pause:0.5, hop:[0.5,1], hopChance:0.4, respawn:0.1, gap:7, floor:-18, points:10} },
-          { n: 'VT Popcorn Advanced S5', short: 'VT Popcorn', t: [660,770,870,980], s: {mode:'click', move:'pop', count:4, dist:24, w:29.994, h:17.471, radius:0.772, speed:7.56, g:27.994, apex:[0.5,0.95], gap:6, floor:-16, points:10} },
+          { n: 'VT Popcorn Advanced S5', short: 'VT Popcorn', t: [660,770,870,980], s: {mode:'click', move:'bounce', count:5, radius:0.298, dist:23.1, spots:[-46,-31,31,46], sets:[[12.2,18.6],[14,19.4],[15.8,20.4],[17.6,21.4]], g:20.35, wall:60, near:17, far:40, roam:[20,28], first:[0.05,0.2], ground:[0,0.3], swap:0.25, away:0.4, fb:0.35, floor:-1.48, gap:3, points:10, perKill:true, ammo:[100,20,30]} },
           { n: 'VT domiClick Advanced S5', short: 'VT domiClick', t: [870,980,1080,1175], s: {mode:'click', move:'orbit', count:4, dist:22, radius:0.401, az:40, el:[-10,22], speed:[28.08,43.2], lean:40, gap:10, respawn:0.1, floor:-12, points:10} },
         ] },
         { name: 'Static', color: '#E06666', rows: [

@@ -181,6 +181,7 @@ class App {
     if (this.state !== 'play' && this.state !== 'range') return;
     if (this.sim.spec.mode !== 'click') return;
     // judged against exactly what is on screen: current view angles, last drawn targets
+    if (this.sim.reload > 0) return this.audio.ui();
     const T = this.sim.shoot(dirFromAngles(this.view.yaw, this.view.pitch));
     this.engine.vm.fire(); this.audio.shot();
     this.err = Math.min(9, this.err + 4.5);
@@ -203,6 +204,7 @@ class App {
     const r = this.row, best = this.store.best(r.id);
     $('h-name').textContent = r.n; $('h-best').textContent = best ? 'BEST ' + this.ui.num(best) : 'NO RECORD';
     $('h-pips').innerHTML = r.t.map((_, i) => `<span><i style="--c:${r.tier.ranks[i][1]};transform:scaleX(0)"></i></span>`).join('');
+    $('h-ammo').textContent = '';
     this.pips = [...$('h-pips').querySelectorAll('i')]; this.cache = {};
     this.hud(0);
   }
@@ -212,6 +214,7 @@ class App {
     this.set('h-time', left.toFixed(1));
     if (this.cache.low !== left < 10) { this.cache.low = left < 10; $('h-time').className = left < 10 ? 'low' : ''; }
     this.set('h-score', this.ui.num(score));
+    if (s.spec.ammo) this.set('h-ammo', s.reload > 0 ? 'RELOADING' : 'AMMO ' + s.ammo);
     this.set('h-acc', Math.round(100 * (s.spec.mode === 'track' ? (s.t ? s.stats.onTime / s.t : 0) : s.accuracy)) + '%');
     $('h-hp').firstElementChild.style.transform = `scaleX(${left / s.duration})`;
     for (let i = 0; i < this.pips.length; i++) this.pips[i].style.transform = `scaleX(${cellFill(score, r.t, i)})`;
