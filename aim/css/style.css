@@ -58,9 +58,8 @@ h1, h2, h3 { font-family: Jersey; font-weight: 400; text-transform: uppercase; m
 .panel { background: var(--panel); border: 2px solid var(--line); border-radius: 4px; }
 
 .title { min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 40px 7vw; width: min(680px, 100%); }
-.logo { font: clamp(80px, 11.5vw, 176px)/.74 Jersey; letter-spacing: -2px; margin-bottom: 44px; color: #fff; text-shadow: 5px 5px 0 #b30f12, 10px 10px 0 #35060a; position: relative; white-space: nowrap; width: max-content; }
-.logo i { font-style: normal; font-size: .62em; line-height: 1; letter-spacing: -1px; color: var(--blood); text-shadow: 5px 5px 0 #4a0508, 10px 10px 0 #16010a; }
-.logo::after { content: ''; position: absolute; inset: -4% -4%; background: #000; opacity: .92; clip-path: polygon(58% 0, 60% 0, 47% 100%, 46.4% 100%, 58% 0, 66% 0, 68.4% 0, 55% 100%, 54% 100%, 66% 0, 74% 0, 75.6% 0, 63% 100%, 62.5% 100%, 74% 0); mix-blend-mode: multiply; }
+.logo { font: clamp(76px, 10.5vw, 200px)/.72 VT323; margin: 0 0 40px; color: #fff; white-space: nowrap; }
+.logo i { font-style: normal; color: var(--blood); }
 .menu { display: grid; gap: 9px; width: min(370px, 100%); }
 .menu .btn { font-size: 34px; padding: 5px 18px; text-align: left; }
 .menu .btn::before { content: ''; display: inline-block; width: 0; height: 22px; margin-right: 0; background: var(--blood); clip-path: polygon(0 0, 100% 50%, 0 100%); transition: width .08s, margin .08s; }
