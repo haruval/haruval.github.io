@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ULTRAFANG</title>
+<meta name="description" content="A feral low-poly aim trainer with Voltaic and Viscose benchmarks and exact Valorant sensitivity.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/vt323.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="view"></canvas>
+  <canvas id="cross" aria-hidden="true"></canvas>
+  <div id="hud" hidden>
+    <div id="h-top"><span id="h-name"></span><b id="h-time">60.0</b><span id="h-best"></span></div>
+    <div id="h-gun">
+      <div class="g-row"><span>SCORE</span><b id="h-score">0</b></div>
+      <div class="g-bar" id="h-hp"><i></i></div>
+      <div class="g-pips" id="h-pips"></div>
+      <div class="g-row sm"><span id="h-rank">UNRANKED</span><span id="h-acc">0%</span></div>
+    </div>
+    <div id="h-style" hidden><div id="s-word"></div><div id="s-bar"><i></i></div><div id="s-log"></div></div>
+    <div id="h-count"></div>
+    <div id="h-range" hidden></div>
+    <div id="h-fps"></div>
+  </div>
+  <div id="veil" hidden></div>
+</div>
+<main id="ui"></main>
+<div id="modal" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>ULTRAFANG needs JavaScript and WebGL2.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
