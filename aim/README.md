@@ -1,7 +1,7 @@
 # haru's aim trainer
 
 A browser aim trainer in the shape of KovaaK's: Voltaic S5.5 and Viscose S1/S2 benchmarks with their
-real rank thresholds, Valorant sensitivity, FOV and crosshairs, and a kennel full of low-poly animals.
+real rank thresholds, Valorant sensitivity, FOV and crosshairs, and a very large, very dead wolf watching.
 
 It is a static folder. There is no build step, no server and no external request at runtime. Every model is
 built from code when the page loads.
@@ -65,7 +65,7 @@ versions exported can still be pasted in.
   reorder or insert rows, give the tier a new `id` to start its scores fresh.
 * `js/sim.js`: target movement and scoring. `js/ranks.js`: rank maths. `js/aim.js`: sens and FOV.
 * `js/mascot.js`: the hellhound on the menu, and the pistol. `PAL` at the top holds her colours, which her hand in the first-person
-  view (`js/viewmodel.js`) shares. `js/critters.js`: target heads and their pixel faces. `js/arena.js`: the room.
+  view (`js/viewmodel.js`) shares. `js/orb.js`: the targets. `js/arena.js`: the room.
 * `js/mesh.js`: the low-poly toolkit and the PS1-style material behind all of them. `css/style.css`: menus.
 
 ## Credits

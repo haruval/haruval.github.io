@@ -191,20 +191,3 @@ export function retroMaterial(extra = {}) {
     ...extra,
   });
 }
-
-// The bundled three.js is trimmed down and does not export Texture, but render targets carry one.
-const Texture = new THREE.WebGLRenderTarget(1, 1).texture.constructor;
-/**
- * Pixel art from canvas 2D: (0, 0) is the centre, y points up, the edges are at +-half. Every texel ends
- * up solid, empty or one-third shade (soft edges turn into dither), and it is magnified unfiltered.
- */
-export function pixelPaint(size, half, draw) {
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.translate(size / 2, size / 2); g.scale(size / 2 / half, -size / 2 / half); g.lineCap = g.lineJoin = 'round'; draw(g);
-  const im = g.getImageData(0, 0, size, size), d = im.data, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  for (let i = 0; i < d.length; i += 4) { const n = i / 4, t = (B[(n % size & 3) + (Math.floor(n / size) & 3) * 4] + 0.5) / 16; const a = d[i + 3] / 255; d[i + 3] = a > 0.28 && a < 0.42 ? 87 : a > 0.25 + t * 0.5 ? 255 : 0; for (let j = 0; j < 3; j++) d[i + j] = Math.round(d[i + j] / 17) * 17; }
-  g.putImageData(im, 0, 0);
-  const t = new Texture(c);
-  t.magFilter = 1003; t.minFilter = 1008; t.generateMipmaps = true; t.premultiplyAlpha = true; t.needsUpdate = true; // nearest up close, smooth far away
-  return t;
-}

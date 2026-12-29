@@ -14,8 +14,8 @@ import { UI } from './ui.js';
 const $ = (id) => document.getElementById(id);
 const DEFAULTS = {
   sens: 0.4, dpi: 800, invertY: false,
-  aspect: 'exact', pixelSize: 3, jitter: true, backdrop: 0.9, renderScale: 1, lowLatency: false, fps: false, fullscreen: false,
-  targetStyle: 'critter', targetColor: '#ffb52e', gore: 'gore', viewmodel: 'right', styleMeter: true,
+  aspect: 'exact', pixelSize: 3, jitter: true, backdrop: 0.9, renderScale: 1, lowLatency: false, fps: false, fullscreen: false, countdown: 'default',
+  targetColor: '#ffb52e', gore: 'gore', viewmodel: 'right', styleMeter: true,
   volMaster: 0.7, volSfx: 0.8, volMusic: 0.35,
   name: 'player', bench: 'vt', tier: { vt: 0, vs: 0, v2: 0 },
 };
@@ -100,16 +100,16 @@ class App {
     this.sim = new Sim(row.spec);
     this.view.reset(); this.style.reset(); this.combo = 0; this.err = 0;
     this.engine.setMenu(false);
-    this.engine.setArena(row.theme, row.spec); this.engine.setTargets(this.sim, row.sp);
+    this.engine.setArena(row.theme, row.spec); this.engine.setTargets(this.sim);
     this.sim.events.length = 0;
-    this.enterStage(`<h2>${this.ui.esc(row.n)}</h2><p>${row.spec.mode === 'click' ? 'Click the heads' : row.spec.mode === 'track' ? 'Hold fire and track the head' : 'Hold fire and switch between heads'}</p>`);
+    this.enterStage(`<h2>${this.ui.esc(row.n)}</h2><p>${row.spec.mode === 'click' ? 'Click the orbs' : row.spec.mode === 'track' ? 'Hold fire and track the orb' : 'Hold fire and switch between orbs'}</p>`);
   }
   startRange() {
     this.audio.unlock();
     this.row = null; this.queue = null;
     this.sim = new Sim(RANGE_SPEC);
     this.view.reset(); this.mark = null;
-    this.engine.setMenu(false); this.engine.setArena('Tracking', { ...RANGE_SPEC, range: true }); this.engine.setTargets(this.sim, 'wolf');
+    this.engine.setMenu(false); this.engine.setArena('Tracking', { ...RANGE_SPEC, range: true }); this.engine.setTargets(this.sim);
     this.enterStage('<h2>KENNEL</h2>');
   }
   enterStage(html) {
@@ -251,7 +251,7 @@ class App {
 
     const v = this.view, dyaw = v.yaw - v.prevYaw, dpitch = v.pitch - v.prevPitch;
     if (this.state === 'count') {
-      this.count -= dt; const n = Math.ceil(this.count);
+      this.count -= dt * (this.settings.countdown === 'fast' ? 3 : 2); const n = Math.ceil(this.count); // numbers per second
       if (n !== this.lastBeep) { this.lastBeep = n; if (n > 0 && n <= 3) this.audio.beep(false); if (n <= 0) { this.audio.beep(true); this.state = 'play'; } }
       this.set('h-count', this.state === 'play' ? '' : String(Math.min(3, n)));
       v.commit();
