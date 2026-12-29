@@ -14,9 +14,9 @@ import { UI } from './ui.js';
 const $ = (id) => document.getElementById(id);
 const DEFAULTS = {
   sens: 0.4, dpi: 800, invertY: false,
-  aspect: 'exact', pixelSize: 3, jitter: true, backdrop: 0.9, renderScale: 1, lowLatency: false, fps: false, fullscreen: false, countdown: 'default',
+  aspect: 'exact', pixelSize: 1, jitter: true, backdrop: 0.9, renderScale: 1, lowLatency: false, fps: false, fullscreen: false, countdown: 'default',
   targetColor: '#ffb52e', gore: 'gore', viewmodel: 'right', styleMeter: true,
-  volMaster: 0.7, volSfx: 0.8, volMusic: 0.35,
+  volMaster: 0.7, volSfx: 0.8, volMusic: 0,
   name: 'player', bench: 'vt', tier: { vt: 0, vs: 0, v2: 0 },
 };
 const HUD_STEP = 1 / 30; // the HUD is DOM, and DOM is slow: never touch it at the full frame rate
