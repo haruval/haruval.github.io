@@ -8,6 +8,9 @@
 const YEAR = 400 * 24 * 3600; // Chrome's maximum cookie lifetime; refreshed on every visit
 const CHUNK = 3600;
 const PRE = 'uf_s';
+// Limits on what a pasted save code may hold. A full set of scores is about 2,000 characters, with every run about
+// 200,000. Without a limit a doctored code could set so many cookies that the host refuses to serve the page.
+const MAX_SCORES = 2 * CHUNK, MAX_CODE = 1e6;
 
 const path = () => location.pathname.replace(/[^/]*$/, '') || '/';
 const secure = () => (location.protocol === 'https:' ? '; Secure' : '');
@@ -73,7 +76,7 @@ function readLegacy(text) {
   let d; try { d = JSON.parse(text); } catch { /* handled below */ }
   if (d?.ultrafang !== 1) throw new Error('That is not a save code');
   const history = {};
-  for (const [k, h] of Object.entries(d.history || {})) if (Array.isArray(h)) history[k] = h.map((r) => [0, 1, 2].map((i) => Number(r?.[i]) || 0));
+  for (const [k, h] of Object.entries(d.history || {})) if (Array.isArray(h) && /^[a-z0-9]+:\d+$/.test(k)) history[k] = h.map((r) => [0, 1, 2].map((i) => Number(r?.[i]) || 0));
   return { scores: unpackScores(d.scores), history };
 }
 
@@ -145,8 +148,12 @@ export class Store {
   /** Merge a save code into this one: best scores and the longer run history win. Throws if it can't be read. */
   fromCode(code) {
     const text = String(code).trim();
+    if (text.length > MAX_CODE) throw new Error('That code is too long to be a save');
     const { scores, history } = text.startsWith('{') ? readLegacy(text) : readCode(text);
-    for (const [k, v] of Object.entries(scores)) if (v > this.best(k)) this.scores[k] = v;
+    const all = { ...this.scores };
+    for (const [k, v] of Object.entries(scores)) if (v > this.best(k)) all[k] = v;
+    if (packScores(all).length > MAX_SCORES) throw new Error('That code holds more scores than there are scenarios');
+    this.scores = all;
     for (const [k, h] of Object.entries(history)) if (h.length > (this.history[k]?.length || 0)) this.history[k] = h.slice(-40);
     this.saveScores(); ls.set('uf_history', this.history);
   }

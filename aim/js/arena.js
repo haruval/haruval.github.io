@@ -30,10 +30,15 @@ function beastSkull(b, T) {
   }
 }
 
+const quad = (b, p, q, r, s, c) => { b.tri(p, q, r, c); b.tri(p, r, s, c); b.tri(p, r, q, c); b.tri(p, s, r, c); }; // seen from both sides
+
 export function buildArena(themeKey, spec) {
   const T = THEMES[themeKey], rng = mulberry32(themeKey.length * 97 + 13), b = new Builder(rng);
   const R = (a, c) => a + (c - a) * rng();
-  const floorY = spec?.floor ?? -16;
+  const box = spec?.room?.x ? spec.room : null, z0 = box && (spec.bands ? Math.min(...spec.bands.flat()) : box.z[0]);
+  const hall = box && z0 < 0 && (spec.bands || box.z[1] < 2.5); // the player looks into it from its open end
+  const wedge = spec?.move === 'bounce' ? spec.wall : 0; // the player stands in its point
+  const floorY = (spec?.floor ?? spec?.room?.y[0] ?? -16) - (spec?.room || wedge ? 0.12 : 0); // cracks stay below what stands on it
   const planar = !!spec?.w;
 
   // cracked floor
@@ -49,7 +54,7 @@ export function buildArena(themeKey, spec) {
   }
 
   // broken pillars, kept out of the lane where targets live
-  const clear = planar ? Math.atan2(spec.w / 2 + 3, spec.dist) : ((spec?.az ?? 60) + 6) * Math.PI / 180;
+  const clear = wedge ? (wedge + 14) * Math.PI / 180 : hall ? Math.atan2(Math.max(-box.x[0], box.x[1]) + 3, -z0) : planar ? Math.atan2(spec.w / 2 + 3, spec.dist) : ((spec?.az ?? 60) + 6) * Math.PI / 180;
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * Math.PI * 2, front = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     if (front < (spec?.menu ? 0.42 : 0.2)) continue; // keep the idol in view
@@ -68,7 +73,7 @@ export function buildArena(themeKey, spec) {
   }
 
   // the big fella, watching from behind the lane, with a machine halo
-  const by = planar ? (spec.cy || 0) + spec.h / 2 + 24 : 27;
+  const by = wedge ? 46 : hall ? Math.min(60, box.y[1] * -112 / z0 + 14) : planar ? (spec.cy || 0) + spec.h / 2 + 24 : 27;
   b.root = xf({ p: [0, by, -112], r: [0.12, 0, 0], s: 15 });
   beastSkull(b, T);
   for (let i = 0; i < 16; i++) {
@@ -91,6 +96,26 @@ export function buildArena(themeKey, spec) {
     }
     b.add(geo.box, xf({ p: [0, cy, z - 0.8], s: [w + 1, h + 1, 0.4] }), '#050103');
     for (const s of [-1, 1]) b.add(geo.taper6, xf({ p: [s * (w / 2 + 1.6), cy - 2, z], s: [1.7, h + 14, 1.7] }), T.stone, { jitter: 0.1, warp: 0.15 });
+  }
+
+  if (wedge) { // side walls run out from the player, the back wall curves round them; targets bounce off these
+    const D = spec.far + 1.5, W = wedge * Math.PI / 180 + 0.02, th = 4, rows = 6, n = Math.round(2 * W * D / 4.5);
+    const P = (a, r, y) => [Math.sin(a) * r, floorY + y, -Math.cos(a) * r];
+    for (let j = 0; j < rows; j++) {
+      const y0 = j * th, y1 = y0 + th * 0.985;
+      for (let i = 0; i < n; i++) { const a0 = -W + 2 * W * i / n, a1 = -W + 2 * W * (i + 0.985) / n; quad(b, P(a0, D, y0), P(a1, D, y0), P(a1, D, y1), P(a0, D, y1), (i + j) % 2 ? T.wall : T.stone2); }
+      for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const r0 = 4 + (D - 4) * i / 9, r1 = 4 + (D - 4) * (i + 0.985) / 9; quad(b, P(s * W, r0, y0), P(s * W, r1, y0), P(s * W, r1, y1), P(s * W, r0, y1), (i + j) % 2 ? T.stone2 : T.wall); }
+    }
+  }
+
+  if (hall) { // a back wall and two sides, exactly where targets stop
+    const [x0, x1] = box.x, y0 = Math.min(floorY, box.y[0]), H = box.y[1] - y0, z1 = -2.5, ny = Math.max(3, Math.round(H / 4)), th = H / ny;
+    const nx = Math.max(4, Math.round((x1 - x0) / 4)), nz = Math.max(3, Math.round((z1 - z0) / 4)), tx = (x1 - x0) / nx, tz = (z1 - z0) / nz;
+    for (let j = 0; j < ny; j++) {
+      const a = y0 + j * th, c = a + th * 0.985;
+      for (let i = 0; i < nx; i++) { const p = x0 + i * tx, q = p + tx * 0.985; quad(b, [p, a, z0], [q, a, z0], [q, c, z0], [p, c, z0], (i + j) % 2 ? T.wall : T.stone2); }
+      for (const x of [x0, x1]) for (let i = 0; i < nz; i++) { const p = z0 + i * tz, q = p + tz * 0.985; quad(b, [x, a, p], [x, a, q], [x, c, q], [x, c, p], (i + j) % 2 ? T.stone2 : T.wall); }
+    }
   }
 
   const mat = retroMaterial();

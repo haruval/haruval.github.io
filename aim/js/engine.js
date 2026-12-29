@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.min.js';
 import { VFOV, ASPECT } from './aim.js';
 import { buildArena } from './arena.js';
 import { buildViewmodel, buildFx } from './viewmodel.js';
-import { critterGeometry, critterFor } from './critters.js';
+import { orbGeometry, orbMaterialFor } from './orb.js';
 import { buildMascot } from './mascot.js';
 import { hexRgb } from './mesh.js';
 
@@ -73,16 +73,14 @@ export class Engine {
     }
   }
 
-  /** Small crunchy portrait of a critter, as a data URL. */
-  thumb(kind, color, size = 72) {
-    const key = kind + color; this.thumbs ||= {};
-    if (this.thumbs[key]) return this.thumbs[key];
+  /** Small crunchy picture of a target, as a data URL. */
+  thumb(color, size = 72) {
+    this.thumbs ||= {};
+    if (this.thumbs[color]) return this.thumbs[color];
     const rt = new THREE.WebGLRenderTarget(size, size, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50), mat = critterFor(kind, 'thumb');
+    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50), mat = orbMaterialFor('thumb');
     mat.uniforms.uTint.value.setRGB(...hexRgb(color));
-    const m = new THREE.Mesh(critterGeometry(kind), mat);
-    const box = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox), top = box.max.y; // frame head and ears
-    m.rotation.set(0.06, -0.36, 0); m.position.y = (1 - top) / 2; sc.add(m); cam.position.z = 1.95 * (Math.max(top, 1.4) + 1) + 0.5;
+    sc.add(new THREE.Mesh(orbGeometry(), mat)); cam.position.z = 4.6;
     const old = this.gl.getClearAlpha();
     this.gl.setClearColor(0x000000, 0); this.gl.setRenderTarget(rt); this.gl.clear(); this.gl.render(sc, cam);
     const px = new Uint8Array(size * size * 4);
@@ -91,7 +89,7 @@ export class Engine {
     const g = c.getContext('2d'), im = g.createImageData(size, size);
     for (let y = 0; y < size; y++) im.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
     g.putImageData(im, 0, 0); rt.dispose();
-    return (this.thumbs[key] = c.toDataURL());
+    return (this.thumbs[color] = c.toDataURL());
   }
 
   setArena(category, spec) {
@@ -100,13 +98,12 @@ export class Engine {
     this.fx.clear();
   }
 
-  setTargets(sim, species) {
+  setTargets(sim) {
     for (const m of this.pool) this.front.remove(m);
     this.pool = [];
     if (!sim) return;
-    const kind = this.settings.targetStyle === 'orb' ? 'orb' : species, g = critterGeometry(kind);
     for (let i = 0; i < sim.targets.length; i++) {
-      const m = new THREE.Mesh(g, critterFor(kind, i)); m.frustumCulled = false;
+      const m = new THREE.Mesh(orbGeometry(), orbMaterialFor(i)); m.frustumCulled = false;
       m.material.uniforms.uTint.value.setRGB(...hexRgb(this.settings.targetColor));
       this.front.add(m); this.pool.push(m);
     }

@@ -46,7 +46,6 @@ export class UI {
   get bench() { return BENCHMARKS.find((b) => b.id === this.app.settings.bench) || BENCHMARKS[0]; }
   get tier() { const b = this.bench; return b.tiers[Math.min(b.tiers.length - 1, this.app.settings.tier[b.id] || 0)]; }
   evalTier(b, t) { return evaluate(t, b.calc, (r) => this.app.store.best(r.id)); }
-  thumb(sp) { const s = this.app.settings; return this.app.engine.thumb(s.targetStyle === 'orb' ? 'orb' : sp, s.targetColor); }
 
   // ---------------------------------------------------------------- title
   titlePage() {
@@ -135,7 +134,7 @@ export class UI {
         ${L('Peak style', sr ? sr[0] + sr[1] : 'NONE', sr ? sr[2] : '#8d7a80')}${L('Next rank', next ? `${t.ranks[r.rank][0]} in ${num(next - r.score)}` : 'Max rank')}
         <div class="row" style="margin-top:16px">${q ? `<button class="btn red" data-a="next">${qi + 1 < q.length ? `Next (${qi + 2}/${q.length})` : 'See ranks'} <kbd>Enter</kbd></button>` : ''}
           <button class="btn" data-a="again">Again <kbd>R</kbd></button><button class="btn" data-a="graph" data-id="${row.id}">History</button><button class="btn" data-a="leave">Leave <kbd>Esc</kbd></button></div></div>
-      <div class="panel final" style="--c:${rc}"><div><p style="margin:0;color:var(--dim)">${up && r.rank > r.prevRank ? 'NEW RANK' : 'RANK'}</p><img alt="" src="${this.thumb(row.sp)}"><div class="w">${r.rank ? t.ranks[r.rank - 1][0] : 'Unranked'}</div>
+      <div class="panel final" style="--c:${rc}"><div><p style="margin:0;color:var(--dim)">${up && r.rank > r.prevRank ? 'NEW RANK' : 'RANK'}</p><img alt="" src="${app.engine.thumb(app.settings.targetColor)}"><div class="w">${r.rank ? t.ranks[r.rank - 1][0] : 'Unranked'}</div>
         <p style="color:var(--dim)">${up ? 'PERSONAL BEST' : `${num(r.prev - r.score)} off your best`}</p></div></div></div></div>`;
   }
   pausePage() {
@@ -175,6 +174,7 @@ export class UI {
       <div><section class="panel opts"><h3>Picture</h3>
         ${this.o('Field of view', this.sel('aspect', s.aspect, [['exact', '16:9, Valorant exact'], ['fill', 'Fill window']]), `${HFOV}° horizontal, ${VFOV.toFixed(2)}° vertical`)}
         ${this.o('Go fullscreen on play', this.tog('fullscreen', s.fullscreen))}
+        ${this.o('Countdown', this.sel('countdown', s.countdown, [['default', 'Default'], ['fast', 'Fast']]), 'The 3, 2, 1 before a round')}
         ${this.o('Pixel crunch', this.sl('pixelSize', s.pixelSize, 1, 6, 1), 'Arena only')}
         ${this.o('Vertex wobble', this.tog('jitter', s.jitter))}
         ${this.o('Arena brightness', this.sl('backdrop', s.backdrop, 0.15, 1.2, 0.05))}
@@ -182,7 +182,6 @@ export class UI {
         ${this.o('Low latency canvas', this.tog('lowLatency', s.lowLatency), 'Reload to apply. Can tear')}
         ${this.o('Show FPS', this.tog('fps', s.fps))}</section>
       <section class="panel opts" style="margin-top:16px"><h3>Targets and gore</h3>
-        ${this.o('Heads', this.sel('targetStyle', s.targetStyle, [['critter', 'Critters'], ['orb', 'Plain orbs']]), 'Ears are not part of the hitbox')}
         ${this.o('Target colour', `<input type="color" data-s="targetColor" value="${s.targetColor}">`)}
         ${this.o('On kill', this.sel('gore', s.gore, [['gore', 'Gore'], ['fluff', 'Fluff only'], ['off', 'Nothing']]))}
         ${this.o('Hands', this.sel('viewmodel', s.viewmodel, [['right', 'Right'], ['left', 'Left'], ['off', 'Hidden']]))}

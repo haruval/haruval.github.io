@@ -14,9 +14,9 @@ import { UI } from './ui.js';
 const $ = (id) => document.getElementById(id);
 const DEFAULTS = {
   sens: 0.4, dpi: 800, invertY: false,
-  aspect: 'exact', pixelSize: 3, jitter: true, backdrop: 0.9, renderScale: 1, lowLatency: false, fps: false, fullscreen: false,
-  targetStyle: 'critter', targetColor: '#ffb52e', gore: 'gore', viewmodel: 'right', styleMeter: true,
-  volMaster: 0.7, volSfx: 0.8, volMusic: 0.35,
+  aspect: 'exact', pixelSize: 1, jitter: true, backdrop: 0.9, renderScale: 1, lowLatency: false, fps: false, fullscreen: false, countdown: 'default',
+  targetColor: '#ffb52e', gore: 'gore', viewmodel: 'right', styleMeter: true,
+  volMaster: 0.7, volSfx: 0.8, volMusic: 0,
   name: 'player', bench: 'vt', tier: { vt: 0, vs: 0, v2: 0 },
 };
 const HUD_STEP = 1 / 30; // the HUD is DOM, and DOM is slow: never touch it at the full frame rate
@@ -48,6 +48,7 @@ class App {
     addEventListener('resize', () => this.layout());
     addEventListener('keydown', (e) => this.onKey(e));
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); });
+    addEventListener('blur', () => this.pause()); // another window has focus: let go of the mouse at once
     matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener?.('change', () => this.layout());
     this.engine.setMenu(true);
     this.layout();
@@ -100,16 +101,16 @@ class App {
     this.sim = new Sim(row.spec);
     this.view.reset(); this.style.reset(); this.combo = 0; this.err = 0;
     this.engine.setMenu(false);
-    this.engine.setArena(row.theme, row.spec); this.engine.setTargets(this.sim, row.sp);
+    this.engine.setArena(row.theme, row.spec); this.engine.setTargets(this.sim);
     this.sim.events.length = 0;
-    this.enterStage(`<h2>${this.ui.esc(row.n)}</h2><p>${row.spec.mode === 'click' ? 'Click the heads' : row.spec.mode === 'track' ? 'Hold fire and track the head' : 'Hold fire and switch between heads'}</p>`);
+    this.enterStage(`<h2>${this.ui.esc(row.n)}</h2><p>${row.spec.mode === 'click' ? 'Click the orbs' : row.spec.mode === 'track' ? 'Hold fire and track the orb' : 'Hold fire and switch between orbs'}</p>`);
   }
   startRange() {
     this.audio.unlock();
     this.row = null; this.queue = null;
     this.sim = new Sim(RANGE_SPEC);
     this.view.reset(); this.mark = null;
-    this.engine.setMenu(false); this.engine.setArena('Tracking', { ...RANGE_SPEC, range: true }); this.engine.setTargets(this.sim, 'wolf');
+    this.engine.setMenu(false); this.engine.setArena('Tracking', { ...RANGE_SPEC, range: true }); this.engine.setTargets(this.sim);
     this.enterStage('<h2>KENNEL</h2>');
   }
   enterStage(html) {
@@ -180,6 +181,7 @@ class App {
     }
     if (this.state !== 'play' && this.state !== 'range') return;
     if (this.sim.spec.mode !== 'click') return;
+    if (this.sim.reload > 0) return this.audio.ui();
     // judged against exactly what is on screen: current view angles, last drawn targets
     const T = this.sim.shoot(dirFromAngles(this.view.yaw, this.view.pitch));
     this.engine.vm.fire(); this.audio.shot();
@@ -204,6 +206,7 @@ class App {
     $('h-name').textContent = r.n; $('h-best').textContent = best ? 'BEST ' + this.ui.num(best) : 'NO RECORD';
     $('h-pips').innerHTML = r.t.map((_, i) => `<span><i style="--c:${r.tier.ranks[i][1]};transform:scaleX(0)"></i></span>`).join('');
     this.pips = [...$('h-pips').querySelectorAll('i')]; this.cache = {};
+    $('h-ammo').textContent = '';
     this.hud(0);
   }
   set(id, v) { if (this.cache[id] !== v) { this.cache[id] = v; $(id).textContent = v; } }
@@ -213,7 +216,8 @@ class App {
     if (this.cache.low !== left < 10) { this.cache.low = left < 10; $('h-time').className = left < 10 ? 'low' : ''; }
     this.set('h-score', this.ui.num(score));
     this.set('h-acc', Math.round(100 * (s.spec.mode === 'track' ? (s.t ? s.stats.onTime / s.t : 0) : s.accuracy)) + '%');
-    $('h-hp').firstElementChild.style.transform = `scaleX(${left / s.duration})`;
+    $('h-hp').firstElementChild.style.transform = `scaleX(${s.left})`;
+    if (s.spec.ammo) this.set('h-ammo', s.reload > 0 ? 'RELOADING' : 'AMMO ' + s.ammo);
     for (let i = 0; i < this.pips.length; i++) this.pips[i].style.transform = `scaleX(${cellFill(score, r.t, i)})`;
     const rk = rankIndex(score, r.t);
     this.set('h-rank', rk ? r.tier.ranks[rk - 1][0] : 'UNRANKED');
@@ -251,7 +255,7 @@ class App {
 
     const v = this.view, dyaw = v.yaw - v.prevYaw, dpitch = v.pitch - v.prevPitch;
     if (this.state === 'count') {
-      this.count -= dt; const n = Math.ceil(this.count);
+      this.count -= dt * (this.settings.countdown === 'fast' ? 3 : 2); const n = Math.ceil(this.count); // numbers per second
       if (n !== this.lastBeep) { this.lastBeep = n; if (n > 0 && n <= 3) this.audio.beep(false); if (n <= 0) { this.audio.beep(true); this.state = 'play'; } }
       this.set('h-count', this.state === 'play' ? '' : String(Math.min(3, n)));
       v.commit();

@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Only files from this site may run or load, and the page may not contact any server. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>haru's aim trainer</title>
 <meta name="description" content="Browser aim trainer with Voltaic and Viscose benchmarks and Valorant sensitivity.">
@@ -19,7 +21,7 @@
       <div class="g-row"><span>SCORE</span><b id="h-score">0</b></div>
       <div class="g-bar" id="h-hp"><i></i></div>
       <div class="g-pips" id="h-pips"></div>
-      <div class="g-row sm"><span id="h-rank">UNRANKED</span><span id="h-acc">0%</span></div>
+      <div class="g-row sm"><span id="h-rank">UNRANKED</span><span id="h-ammo"></span><span id="h-acc">0%</span></div>
     </div>
     <div id="h-style" hidden><div id="s-word"></div><div id="s-bar"><i></i></div><div id="s-log"></div></div>
     <div id="h-count"></div>
