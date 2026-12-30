@@ -70,7 +70,7 @@ const quad = (b, p, q, r, s, c) => { b.tri(p, q, r, c); b.tri(p, r, s, c); b.tri
 export function plan(spec) {
   const R = spec?.room, far = Array.isArray(spec?.dist) ? spec.dist[1] : spec?.dist, floor = spec?.floor ?? R?.y[0] ?? -16;
   let p = { shape: 'open', floor };
-  if (spec?.menu || spec?.range) return p;
+  if (spec?.menu) return p;
   if (spec?.move === 'bounce') p = { shape: 'wedge', angle: spec.wall, r: spec.far + 1.5, floor };
   else if (spec?.w) { const cy = spec.cy || 0; p = { shape: 'wall', x: [-spec.w / 2 - 3.5, spec.w / 2 + 3.5], y: [cy - spec.h / 2 - 3.5, cy + spec.h / 2 + 3.5], z: -far - 2.2, floor }; if (spec.sides) p = { shape: 'tube', n: spec.sides, w: spec.w, h: spec.h, cy, z: -far - 1.5, twist: spec.twist ?? 0.5, floor: cy - spec.h / 2 - 2 }; }
   else if (R?.x) p = { shape: 'box', x: R.x, y: R.y, z: spec.bands ? [Math.min(...spec.bands.flat()), -2.5] : R.z, floor };
@@ -133,11 +133,6 @@ export function buildArena(themeKey, spec) {
     b.add(geo.box, xf({ p: [Math.cos(a) * 2.75, 0.55 + Math.sin(a) * 2.75, -1.6], r: [0, 0, a], s: [i % 2 ? 0.5 : 0.95, 0.1, 0.1] }), T.sun, { glow: 1 });
   }
   b.root = null;
-
-  if (spec?.range) for (let d = 0; d < 360; d += 10) {
-    const a = d * Math.PI / 180, big = d % 90 === 0, mid = d % 30 === 0, h = big ? 9 : mid ? 5 : 2;
-    b.add(geo.box, xf({ p: [Math.sin(a) * 32, floorY + h / 2, -Math.cos(a) * 32], r: [0, -a, 0], s: [0.3, h, 0.3] }), big ? T.sun : T.lava, { glow: 1 });
-  }
 
   const outline = (z, pts, w = 0.12) => pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; beam([...p, z], [...q, z], w, T.sun); });
   if (is('wall')) { // a flat wall behind the lane: dark, quiet, faintly tiled for depth

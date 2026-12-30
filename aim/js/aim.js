@@ -30,8 +30,6 @@ export class View {
     this.pitch = 0;    // degrees, positive = up
     this.prevYaw = 0;  // where the view was at the previous simulated frame
     this.prevPitch = 0;
-    this.counts = 0;   // signed raw counts since reset (x axis)
-    this.countsAbs = 0;
   }
 
   applyCounts(dx, dy, sens, invertY = false) {
@@ -40,8 +38,6 @@ export class View {
     this.pitch += (invertY ? dy : -dy) * k;
     if (this.pitch > PITCH_LIMIT) this.pitch = PITCH_LIMIT;
     if (this.pitch < -PITCH_LIMIT) this.pitch = -PITCH_LIMIT;
-    this.counts += dx;
-    this.countsAbs += Math.hypot(dx, dy);
   }
 
   commit() { this.prevYaw = this.yaw; this.prevPitch = this.pitch; }

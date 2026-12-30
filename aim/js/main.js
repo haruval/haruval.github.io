@@ -1,4 +1,4 @@
-import { View, dirFromAngles, countsPer360, cmPer360, ASPECT } from './aim.js';
+import { View, dirFromAngles, ASPECT } from './aim.js';
 import { Sim } from './sim.js';
 import { Engine } from './engine.js';
 import { Input } from './input.js';
@@ -20,7 +20,6 @@ const DEFAULTS = {
   name: 'player', bench: 'vt', tier: { vt: 0, vs: 0, v2: 0 },
 };
 const HUD_STEP = 1 / 30; // the HUD is DOM, and DOM is slow: never touch it at the full frame rate
-const RANGE_SPEC = { mode: 'click', move: 'static', count: 5, dist: 24, w: 30, h: 13, cy: 1, radius: 0.5, gap: 5, time: 1e9, points: 1, floor: -9 };
 
 class App {
   constructor() {
@@ -58,7 +57,7 @@ class App {
     requestAnimationFrame(this.loop);
   }
 
-  live() { return this.state === 'play' || this.state === 'count' || this.state === 'range'; }
+  live() { return this.state === 'play' || this.state === 'count'; }
   inGame() { return this.live() || this.state === 'arm' || this.state === 'pause'; }
   get crosshair() { return this.crosshairs.list[this.crosshairs.cur] || this.crosshairs.list[0]; }
   saveCrosshairs() { saveCrosshairs(this.crosshairs); this.drawCross(); }
@@ -105,21 +104,12 @@ class App {
     this.sim.events.length = 0;
     this.enterStage(`<h2>${this.ui.esc(row.n)}</h2><p>${row.spec.mode === 'click' ? 'Click the orbs' : row.spec.mode === 'track' ? 'Hold fire and track the orb' : 'Hold fire and switch between orbs'}</p>`);
   }
-  startRange() {
-    this.audio.unlock();
-    this.row = null; this.queue = null;
-    this.sim = new Sim(RANGE_SPEC);
-    this.view.reset(); this.mark = null;
-    this.engine.setMenu(false); this.engine.setArena('Tracking', { ...RANGE_SPEC, range: true }); this.engine.setTargets(this.sim);
-    this.enterStage('<h2>KENNEL</h2>');
-  }
   enterStage(html) {
     this.armHtml = html; this.state = 'arm'; this.count = 3.2; this.lastBeep = 9;
     this.ui.hide();
-    $('hud').hidden = false; $('h-range').hidden = !!this.row; $('h-top').hidden = $('h-gun').hidden = !this.row;
-    $('h-style').hidden = !this.row || !this.settings.styleMeter;
+    $('hud').hidden = false; $('h-style').hidden = !this.settings.styleMeter;
     $('h-count').textContent = '';
-    if (this.row) this.buildHud();
+    this.buildHud();
     this.layout();
     this.veil(html);
     if (this.settings.fullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
@@ -130,8 +120,8 @@ class App {
 
   onLock() {
     this.veil('');
-    if (this.state === 'arm') this.state = this.row ? 'count' : 'range';
-    else if (this.state === 'pause') { this.ui.hide(); this.count = Math.max(this.count, 1.6); this.lastBeep = 9; this.state = this.row ? 'count' : 'range'; }
+    if (this.state === 'arm') this.state = 'count';
+    else if (this.state === 'pause') { this.ui.hide(); this.count = Math.max(this.count, 1.6); this.lastBeep = 9; this.state = 'count'; }
     else { this.input.unlock(); return; }
     this.last = performance.now();
     this.drawCross(); this.audio.startMusic();
@@ -145,7 +135,7 @@ class App {
     this.ui.show('pause');
   }
   resume() { this.audio.unlock(); this.grab(); }
-  restart() { if (this.row) this.start(this.row.id, this.queue); else this.startRange(); }
+  restart() { this.start(this.row.id, this.queue); }
 
   quit(page = 'play') {
     this.state = 'menu'; this.sim = null; this.queue = null;
@@ -175,12 +165,7 @@ class App {
   }
 
   onDown() {
-    if (this.state === 'range') {
-      const v = this.view, now = { yaw: v.yaw, counts: v.counts };
-      this.lastMark = this.mark; this.mark = now;
-    }
-    if (this.state !== 'play' && this.state !== 'range') return;
-    if (this.sim.spec.mode !== 'click') return;
+    if (this.state !== 'play' || this.sim.spec.mode !== 'click') return;
     if (this.sim.reload > 0) return this.audio.ui();
     // judged against exactly what is on screen: current view angles, last drawn targets
     const T = this.sim.shoot(dirFromAngles(this.view.yaw, this.view.pitch));
@@ -194,8 +179,8 @@ class App {
     const k = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (this.live() || this.state === 'arm') {
-      if (k === 'r') { if (this.state === 'range') { this.view.reset(); this.mark = this.lastMark = null; } else this.restart(); e.preventDefault(); }
-      else if (k === 'escape' && this.state === 'arm') this.quit(this.row ? 'play' : 'options');
+      if (k === 'r') { this.restart(); e.preventDefault(); }
+      else if (k === 'escape' && this.state === 'arm') this.quit();
       else if (k === 'p') this.pause();
     } else this.ui.onKey(k, e);
   }
@@ -232,18 +217,6 @@ class App {
       if (this.cache.log !== log) { this.cache.log = log; $('s-log').innerHTML = log; }
     }
   }
-  rangeHud() {
-    const v = this.view, s = this.settings, per = countsPer360(s.sens), a = this.lastMark, b = this.mark;
-    const f = (x, d = 1) => x.toFixed(d);
-    const html = `<h3>Sens protractor</h3><table>
-      <tr><td>Turned</td><td>${f(v.yaw)}°</td></tr>
-      <tr><td>Raw mouse counts</td><td>${v.counts}</td></tr>
-      <tr><td>Travel at ${s.dpi} DPI</td><td>${f(Math.abs(v.counts) / s.dpi * 2.54)} cm</td></tr>
-      <tr><td>Last click to click</td><td>${a && b ? `${f(Math.abs(b.yaw - a.yaw))}° / ${f(Math.abs(b.counts - a.counts) / s.dpi * 2.54)} cm` : '-'}</td></tr>
-      <tr><td>Full 360 at sens ${s.sens}</td><td>${Math.round(per)} counts / ${f(cmPer360(s.sens, s.dpi))} cm</td></tr></table>
-      <p>${this.input.raw === false ? 'RAW INPUT OFF: this browser applies system mouse settings.' : 'RAW INPUT ON.'} Click a mark, turn once, click it again, then do the same swipe in Valorant's range. R zeroes, Esc leaves.</p>`;
-    if (this.cache.range !== html) { this.cache.range = html; $('h-range').innerHTML = html; }
-  }
 
   // ---- main loop ----
   frame(now) {
@@ -273,9 +246,6 @@ class App {
       if ((this.hudT = (this.hudT || 0) + dt) >= HUD_STEP) { this.hudT = 0; this.hud(); }
       this.audio.intensity = Math.max(0, this.style.rank);
       if (s.done) this.finish();
-    } else if (this.state === 'range') {
-      this.sim.step(dt, null, false); this.drain(); v.commit();
-      if ((this.hudT = (this.hudT || 0) + dt) >= HUD_STEP) { this.hudT = 0; this.rangeHud(); }
     } else v.commit();
 
     if (this.err > 0) { this.err = this.input.firing && this.sim?.spec.mode !== 'click' ? this.err : Math.max(0, this.err - dt * 42); if (this.live()) this.drawCross(true); }

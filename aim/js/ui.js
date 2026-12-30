@@ -167,8 +167,6 @@ export class UI {
         <div class="stat" id="sensinfo"></div>
         ${raw === true ? '<p class="note ok">Raw input is on.</p>'
           : raw === false ? '<p class="note bad">No raw mouse input in this browser, so OS pointer speed and acceleration apply. Use Chrome or Edge, or set Windows pointer speed to 6/11 with "Enhance pointer precision" off.</p>' : ''}</section>
-      <section class="panel opts" style="margin-top:16px"><h3>Kennel</h3>
-        <div class="row"><button class="btn" data-a="range">Enter the kennel</button></div></section>
       <section class="panel opts" style="margin-top:16px"><h3>Sound</h3>
         ${this.o('Master', this.sl('volMaster', s.volMaster, 0, 1, 0.05))}${this.o('Effects', this.sl('volSfx', s.volSfx, 0, 1, 0.05))}${this.o('Breakbeat', this.sl('volMusic', s.volMusic, 0, 1, 0.05))}</section>
       <section class="panel opts" style="margin-top:16px"><h3>Save data</h3>${st.cookiesOk ? '' : '<p class="note bad">Cookies are blocked, so scores are only in local storage.</p>'}
@@ -298,13 +296,12 @@ export class UI {
       case 'tier': s.tier[this.bench.id] = +d.v; app.save(); return this.refresh();
       case 'play': this.closeModal(); return app.start(d.id);
       case 'runall': { const ids = this.tier.cats.flatMap((c) => c.subs.flatMap((u) => u.rows.map((r) => r.id))); return app.start(ids[0], ids); }
-      case 'range': return app.startRange();
       case 'graph': return this.graph(d.id);
       case 'close': return this.closeModal();
       case 'again': return app.restart();
       case 'next': case 'skip': return app.next();
       case 'resume': return app.resume();
-      case 'leave': return app.quit(app.row ? 'play' : 'options');
+      case 'leave': return app.quit();
       case 'copy': { const rows = this.tier.cats.flatMap((c) => c.subs.flatMap((u) => u.rows)); return this.copy(rows.map((r) => `${r.n}\t${app.store.best(r.id) || ''}`).join('\n'), 'Scores copied'); }
       case 'tog': {
         const v = d.v === '1';

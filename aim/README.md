@@ -28,8 +28,6 @@ work, because browsers block ES modules on `file://`.
 **Use Chrome or Edge on Windows.** Browsers without raw pointer lock fall back to OS-adjusted
 movement, and the game tells you when that happens (Options, Mouse). Use the same DPI as in Valorant.
 
-The Kennel (in Options) is a free practice room with a post every 10 degrees. To check your sens, turn from one post
-all the way around to the same post and compare how far your hand moved with the cm/360 in Options.
 Sensitivity can also be changed in the pause menu, in the middle of a run.
 
 ## Scores and ranks
