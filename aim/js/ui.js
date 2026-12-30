@@ -33,7 +33,7 @@ export class UI {
   show(page) {
     this.mark(); const keep = page === this.page ? this.el.scrollTop : page === 'play' ? this.at : 0;
     this.page = page; this.el.innerHTML = this[page + 'Page'](); this.el.scrollTop = keep;
-    if (page === 'options') { if (this.opt === 'crosshair') this.paintCross(); else this.sensInfo(); }
+    if (page === 'options') { if (this.opt === 'crosshair') this.paintCross(); else this.sensInfo(); } else if (page === 'pause') this.sensInfo();
     if (page === 'title' || page === 'result' || page === 'pause') this.el.querySelector('.btn')?.focus({ preventScroll: true });
   }
   hide() { this.mark(); this.page = ''; this.el.innerHTML = ''; }
@@ -138,14 +138,18 @@ export class UI {
         <p style="color:var(--dim)">${up ? 'PERSONAL BEST' : `${num(r.prev - r.score)} off your best`}</p></div></div></div></div>`;
   }
   pausePage() {
+    const s = this.app.settings;
     return `<div class="center"><div class="panel pause"><h2>PAUSED</h2><button class="btn big" data-a="resume">Resume</button><button class="btn big" data-a="again">Restart</button>
-      ${this.app.queue ? '<button class="btn big" data-a="skip">Skip scenario</button>' : ''}<button class="btn big red" data-a="leave">Leave</button></div></div>`;
+      ${this.app.queue ? '<button class="btn big" data-a="skip">Skip scenario</button>' : ''}<button class="btn big red" data-a="leave">Leave</button>
+      <div class="psens">${this.sensControl(s, 'sens')}<div class="stat" id="sensinfo"></div></div></div></div>`;
   }
 
   // ---------------------------------------------------------------- controls
   tog(k, v, on = 'On', off = 'Off') { return `<span class="tog"><button data-a="tog" data-k="${k}" data-v="1" class="${v ? 'on' : ''}">${on}</button><button data-a="tog" data-k="${k}" data-v="0" class="${v ? '' : 'on'}">${off}</button></span>`; }
   sl(k, v, lo, hi, st) { return `<span class="sl"><input type="range" data-s="${k}" min="${lo}" max="${hi}" step="${st}" value="${v}" aria-label="${k}"><input type="number" data-s="${k}" min="${lo}" max="${hi}" step="${st}" value="${v}" aria-label="${k} value"></span>`; }
   sel(k, v, opts) { return `<select data-s="${k}">${opts.map(([a, b]) => `<option value="${a}" ${String(a) === String(v) ? 'selected' : ''}>${b}</option>`).join('')}</select>`; }
+  /** The same control in Options and in the pause menu. */
+  sensControl(s, label = 'Sensitivity: Aim') { return this.o(label, this.sl('sens', s.sens, 0.05, 2, 0.001)); }
   o(label, ctl, hint = '') { return `<div class="o"><span>${label}${hint ? `<small>${hint}</small>` : ''}</span>${ctl}</div>`; }
 
   // ---------------------------------------------------------------- options
@@ -157,8 +161,8 @@ export class UI {
     const s = this.app.settings, raw = this.app.input.raw, st = this.app.store;
     return `<div class="cols"><div>
       <section class="panel opts"><h3>Mouse</h3>
-        ${this.o('Sensitivity: Aim', this.sl('sens', s.sens, 0.05, 2, 0.001))}
-        ${this.o('Mouse DPI', this.sl('dpi', s.dpi, 100, 6400, 50), 'Only changes the distances below')}
+        ${this.sensControl(s)}
+        ${this.o('Mouse DPI', this.sl('dpi', s.dpi, 100, 6400, 50), 'DPI is just for cm/360')}
         ${this.o('Invert mouse', this.tog('invertY', s.invertY))}
         <div class="stat" id="sensinfo"></div>
         ${raw === true ? '<p class="note ok">Raw input is on.</p>'
@@ -190,7 +194,7 @@ export class UI {
   sensInfo() {
     const s = this.app.settings, el = document.getElementById('sensinfo'); if (!el) return;
     const cm = cmPer360(s.sens, s.dpi);
-    el.innerHTML = `<div>cm/360<b>${cm.toFixed(2)}</b></div><div>in/360<b>${(cm / 2.54).toFixed(2)}</b></div><div>eDPI<b>${Math.round(s.sens * s.dpi * 10) / 10}</b></div><div>counts/360<b>${Math.round(countsPer360(s.sens))}</b></div>`;
+    el.innerHTML = `<div>cm/360<b>${cm.toFixed(2)}</b></div><div>eDPI<b>${Math.round(s.sens * s.dpi * 10) / 10}</b></div><div>counts/360<b>${Math.round(countsPer360(s.sens))}</b></div>`;
   }
 
   // ---------------------------------------------------------------- crosshair editor

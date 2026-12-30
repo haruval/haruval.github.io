@@ -100,6 +100,16 @@ export class Builder {
     return this;
   }
 
+  /** Any flat polygon, turned by itself to face away from `core`. For heads and skulls built plane by plane. */
+  face(pts, color, core, jitter = 0.05) {
+    const j = 1 + (this.rng() - 0.5) * 2 * jitter, col = mix(color, color, 0).map((v) => v * j);
+    for (let i = 2; i < pts.length; i++) {
+      const [p, q, r] = [pts[0], pts[i - 1], pts[i]], n = cross(q.map((v, k) => v - p[k]), r.map((v, k) => v - p[k]));
+      if (n.reduce((a, v, k) => a + v * ((p[k] + q[k] + r[k]) / 3 - core[k]), 0) > 0) this.tri(p, q, r, col); else this.tri(p, r, q, col);
+    }
+    return this;
+  }
+
   /** raw triangle */
   tri(a, b, c, color, glow = 0) {
     const [r, g, bl] = Array.isArray(color) ? color : hexRgb(color);

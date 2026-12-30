@@ -1,7 +1,8 @@
 // Scenario simulation. Pure module: no DOM, no rendering, seedable RNG.
 //
 // World units are metres with the player's eye at the origin, looking down -z.
-// Every target's hitbox is a sphere. "Planar" movers live on a wall at z = -dist;
+// A target's hitbox is a ball of radius `r`, or an upright capsule when `tall` (height over width) is above 1.
+// "Planar" movers live on a wall at z = -dist;
 // "polar" movers live on a sphere around the player and think in degrees. "bounce" is Popcorn.
 // "bot" follows KovaaK's own movement rules: see the note above placeBot.
 
@@ -45,7 +46,7 @@ export class Sim {
     });
     this.next = 0;
     for (let i = 0; i < spec.count; i++) {
-      const T = { id: i, x: 0, y: 0, z: 0, r: spec.radius, hp: 1, maxHp: 1, alive: false, respawn: 0, age: 0, lastHit: -1, m: {} };
+      const T = { id: i, x: 0, y: 0, z: 0, r: spec.radius, tall: 1, h: spec.radius, hp: 1, maxHp: 1, alive: false, respawn: 0, age: 0, lastHit: -1, m: {} };
       this.targets.push(T);
     }
     for (const T of this.targets) this.spawn(T, true);
@@ -69,7 +70,7 @@ export class Sim {
 
   spawn(T, initial = false) {
     const s = this.spec, k = T.k = this.kinds[s.series ? this.next++ : T.id % this.kinds.length];
-    T.r = this.pick(k.radius);
+    T.r = this.pick(k.radius); T.tall = k.tall || 1; T.h = T.r * T.tall; // h: half its height
     T.maxHp = T.hp = k.hp || k.life || 1;
     T.age = 0; T.lastHit = -1;
     const old = initial ? null : { x: T.x, y: T.y, z: T.z };
@@ -128,11 +129,11 @@ export class Sim {
         m.dir = this.sign();
         T.x = initial ? this.rand(-W, W) : -m.dir * W;
         if (s.respawnAnywhere) T.x = this.rand(-W, W);
-        T.y = cy + this.rand(-H, H);
+        T.y = s.layers ? this.one(s.layers) : cy + this.rand(-H, H);
         m.vx = m.dir * this.pick(s.speed); m.vy = 0;
         break;
       }
-      case 'poly': { // straight lines, reflecting off a (regular or flattened) polygon
+      case 'poly': { // straight lines, reflecting off the walls of a polygon
         const a = this.rand(0, Math.PI * 2), q = Math.sqrt(this.rng()) * 0.8;
         T.x = Math.cos(a) * W * q; T.y = cy + Math.sin(a) * H * q;
         const b = this.launchAngle();
@@ -200,7 +201,7 @@ export class Sim {
 
       case 'pop':
         T.x += m.vx * dt; T.y += m.vy * dt - 0.5 * s.g * dt * dt; m.vy -= s.g * dt;
-        if (T.y < cy - H - T.r * 2 && m.vy < 0) { this.placePlanar(T, false); T.age = 0; }
+        if (T.y < cy - H - T.h * 2 && m.vy < 0) { this.placePlanar(T, false); T.age = 0; }
         return;
 
       case 'line':
@@ -211,12 +212,12 @@ export class Sim {
 
       case 'poly': {
         T.x += m.vx * dt; T.y += m.vy * dt;
-        // reflect off the edges of an n-gon squashed to w x h
-        const n = s.sides || 8;
+        // reflect off the sides of an n-gon, w and h from side to side. `twist` turns it, in sides
+        const n = s.sides || 8, in1 = 1 - T.r / Math.min(W, H);
         const px = T.x / W, py = (T.y - cy) / H;
         for (let i = 0; i < n; i++) {
-          const a = ((i + 0.5) / n) * Math.PI * 2, nx = Math.cos(a), ny = Math.sin(a);
-          const over = px * nx + py * ny - Math.cos(Math.PI / n);
+          const a = ((i + (s.twist ?? 0.5)) / n) * Math.PI * 2, nx = Math.cos(a), ny = Math.sin(a);
+          const over = px * nx + py * ny - in1;
           if (over > 0) {
             let gx = nx / W, gy = ny / H; const gl = Math.hypot(gx, gy); gx /= gl; gy /= gl;
             const vn = m.vx * gx + m.vy * gy;
@@ -290,8 +291,8 @@ export class Sim {
         T.x += m.vx * dt; T.z += m.vz * dt;
         if (m.air) {
           T.y += m.vy * dt - 0.5 * s.g * dt * dt; m.vy -= s.g * dt;
-          if (T.y <= s.floor + T.r && m.vy < 0) { // landed: the only moment it can change its mind
-            T.y = s.floor + T.r; m.vy = 0; m.air = false; m.wait = this.pick(s.ground);
+          if (T.y <= s.floor + T.h && m.vy < 0) { // landed: the only moment it can change its mind
+            T.y = s.floor + T.h; m.vy = 0; m.air = false; m.wait = this.pick(s.ground);
             if (this.rng() < s.swap) m.side = -m.side;
             const q = this.rng(), d = Math.hypot(T.x, T.z);
             this.headBounce(T, d > s.roam[1] ? -1 : d < s.roam[0] ? 1 : q < s.fb ? 1 : q < s.fb * 2 ? -1 : 0);
@@ -313,7 +314,7 @@ export class Sim {
   placeBounce(T) {
     const s = this.spec, m = T.m, one = (a) => a[Math.min(a.length - 1, Math.floor(this.rng() * a.length))];
     const a = one(s.spots) * D2R;
-    T.x = Math.sin(a) * s.dist; T.z = -Math.cos(a) * s.dist; T.y = s.floor + T.r;
+    T.x = Math.sin(a) * s.dist; T.z = -Math.cos(a) * s.dist; T.y = s.floor + T.h;
     [m.run, m.jump] = one(s.sets);
     m.side = this.sign(); m.vy = 0; m.wait = this.pick(s.first); m.air = false;
     this.headBounce(T, this.rng() < s.away ? 1 : 0);
@@ -354,9 +355,9 @@ export class Sim {
       const p = a.spots && this.one(a.spots), az = (p ? p[0] : this.pick(a.az)) * D2R, d = p ? p[1] : this.pick(a.dist);
       T.x = Math.sin(az) * d; T.z = -Math.cos(az) * d;
     } else { T.x = this.pick(a.x); T.z = this.pick(a.z || [band[0] + T.r, band[1] - T.r]); }
-    T.y = k.layers ? this.one(k.layers) : a.y !== undefined ? this.pick(a.y) : k.room.y[0] + T.r;
+    T.y = k.layers ? this.one(k.layers) : a.y !== undefined ? this.pick(a.y) : k.room.y[0] + T.h;
     m.vx = m.vy = m.vz = 0; m.lr = this.sign(); m.fb = this.sign(); m.up = true; m.key = false; m.rest = 0; m.dash = 0;
-    m.jumps = k.airJumps || 0; m.fuel = k.lift?.fuel || 0; m.air = T.y > k.room.y[0] + T.r + 1e-3;
+    m.jumps = k.airJumps || 0; m.fuel = k.lift?.fuel || 0; m.air = T.y > k.room.y[0] + T.h + 1e-3;
     m.style = 0; m.swapT = 0; m.blinkT = k.blink ? this.pick(k.blink.every) : 0;
     this.styleBot(T);
     m.hopT = k.hop ? this.pick(k.hop) * this.rng() : 0;
@@ -375,7 +376,7 @@ export class Sim {
   moveBot(T, dt) {
     const m = T.m, k = T.k;
     if ((m.swapT -= dt) <= 0) this.styleBot(T);
-    const s = m.s, R = m.room, lo = R.y[0] + T.r, hi = R.y[1] - T.r;
+    const s = m.s, R = m.room, lo = R.y[0] + T.h, hi = R.y[1] - T.h;
 
     // the keys
     if (m.rest > 0) m.rest -= dt;
@@ -508,9 +509,14 @@ export class Sim {
     let best = null, bestAlong = Infinity;
     for (const T of this.targets) {
       if (!T.alive) continue;
-      const along = T.x * d.x + T.y * d.y + T.z * d.z;
+      let y = T.y, along = T.x * d.x + y * d.y + T.z * d.z;
+      if (T.tall > 1) { // a capsule is a ball slid along an upright line: test the spot on it closest to the shot
+        const half = T.h - T.r, flat = 1 - d.y * d.y;
+        y += clamp(flat > 1e-9 ? (along * d.y - y) / flat : 0, -half, half);
+        along = T.x * d.x + y * d.y + T.z * d.z;
+      }
       if (along <= 0 || along >= bestAlong) continue;
-      const off2 = T.x * T.x + T.y * T.y + T.z * T.z - along * along;
+      const off2 = T.x * T.x + y * y + T.z * T.z - along * along;
       if (off2 <= T.r * T.r) { best = T; bestAlong = along; }
     }
     return best;

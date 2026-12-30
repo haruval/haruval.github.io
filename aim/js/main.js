@@ -190,7 +190,7 @@ class App {
   }
 
   onKey(e) {
-    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.key !== 'Escape') return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range' && e.key !== 'Escape') return; // a slider takes no letters
     const k = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (this.live() || this.state === 'arm') {
