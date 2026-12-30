@@ -23,14 +23,17 @@ function handGeo() { // fur
   return b.build();
 }
 function gearGeo() { // gun, torn sleeve, straps
-  const b = new Builder(mulberry32(6)), { cloth, lining, strap, leather } = PAL;
+  const b = new Builder(mulberry32(6)), { cloth, lining, strap, leather, brass } = PAL;
   addGun(b);
   // sleeve, shredded at both ends
   const C = [[0.015, -0.095, 0.225, 0.132], [0.03, -0.13, 0.3, 0.132], [0.05, -0.18, 0.4, 0.15], [0.085, -0.275, 0.56, 0.172]], rip = [0, 0.1, 0.02, 0.13, 0.05, 0.09, 0.0, 0.12, 0.03, 0.1, 0.06];
   const at = (a, j, i, g = 0) => { const [x, y, z, r] = C[j], q = j === 3 ? rip[i % 11] : j === 0 ? -rip[(i + 4) % 11] * 0.35 : 0; return [x + Math.sin(a) * (r + g) + q * 0.2, y + Math.cos(a) * (r + g) * 0.95 - q * 0.55, z + q]; };
   b.cloth(at, { cols: 11, rows: 3, color: cloth, lining, jitter: 0.12 });
-  // straps, buckled on top where you can see them
   const mid = (z) => { let i = 0; while (i < 2 && z > C[i + 1][2]) i++; const k = (z - C[i][2]) / (C[i + 1][2] - C[i][2]); return C[i].map((v, j) => v + (C[i + 1][j] - v) * k); };
+  // striped like the mascot's arm warmers, with a spiked cuff
+  for (const z of [0.355, 0.49]) b.cloth((a, j) => { const [x, y, , r] = mid(z + j * 0.05); return [x + Math.sin(a) * (r + 0.005), y + Math.cos(a) * (r + 0.005) * 0.95, z + j * 0.05]; }, { cols: 11, color: lining, lining: null, jitter: 0.1 });
+  for (let i = 0; i < 7; i++) { const a = -1.9 + i * 0.5, [x, y, z, r] = mid(0.255), q = (g) => [x + Math.sin(a) * (r + g), y + Math.cos(a) * (r + g) * 0.95, z]; b.tube([[...q(0), 0.013], [...q(0.045), 0]], brass, { sides: 4, glow: 0.2 }); }
+  // straps, buckled on top where you can see them
   for (const [z, w, c] of [[0.29, 0.024, leather], [0.42, 0.02, strap]]) {
     const ring = (a, j) => { const [x, y, , r] = mid(z + [-w, -w, w, w][j]), g = [0, 0.018, 0.018, 0][j]; return [x + Math.sin(a) * (r + g), y + Math.cos(a) * (r + g) * 0.95, z + [-w, -w, w, w][j]]; };
     b.cloth(ring, { cols: 9, rows: 3, color: c, lining: c, jitter: 0.08 });

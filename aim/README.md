@@ -30,6 +30,7 @@ movement, and the game tells you when that happens (Options, Mouse). Use the sam
 
 The Kennel (in Options) is a free practice room with a post every 10 degrees. To check your sens, turn from one post
 all the way around to the same post and compare how far your hand moved with the cm/360 in Options.
+Sensitivity can also be changed in the pause menu, in the middle of a run.
 
 ## Scores and ranks
 
@@ -39,20 +40,20 @@ all the way around to the same post and compare how far your hand moved with the
 * **Viscose (`basic`)**: your rank is your weakest subcategory, judged on the best scenario in each.
   "Complete" means every single scenario is at that rank.
 
-The names, thresholds, rank colours and rank rules are the real ones. **The scenarios are recreations, and
-they are not equally close to the real thing.** Roughly from best to worst:
+The names, thresholds, rank colours and rank rules are the real ones. **The scenarios are recreations, measured
+from YouTube videos of the real ones**: how wide the targets look, how fast they cross the view, how they move and
+what room they are in. Not every tier has a video, so they are not all equally close:
 
-* A few come straight from a published KovaaK's scenario file: sizes, speeds, counts, room and scoring.
-* VT Popcorn was measured from footage. How far its targets drift was only measured on Novice.
-* Many follow the file, published settings or description of a close relative. Where the exact target size was not
-  known, it was picked so that a simulated player scores what the real top 100 score.
-* For about a third, only the target count, scoring, kill time and size were matched to KovaaK's leaderboards and
-  descriptions. How their targets move is still a guess.
+* About 90 scenarios were measured directly. VT Popcorn was measured first, by hand.
+* About 90 more are the easier and harder tiers of those: the same room and movement, with size and speed stepped
+  from the measured tier.
+* The rest had their room, target shape and distances checked against a video of the scenario or of a sister tier.
+  Many of those keep the sizes and speeds of a published KovaaK's scenario file.
+* waldoTS Elite is a guess: no video of it turned up.
 
-All targets are round. Some of the real ones are upright cylinders (SmoothBot, Snake Track, the plazas and
-most "Air" scenarios except Air Angelic): here they have the right width but not the height, so aiming up and
-down is harder than it should be. Treat a rank here as an estimate of your KovaaK's rank. `scenario-
-notes/progress.json` in the repository lists the source of every scenario and how far to trust it.
+Targets that are upright capsules in KovaaK's (SmoothBot, Snake Track, Leaptrack, the plazas and so on) are upright
+capsules here too, hitbox included. Treat a rank here as an estimate of your KovaaK's rank. `scenario-notes/progress.json`
+in the repository lists the video, the measurements and the confidence for every scenario.
 
 Some rows play by rules you may not expect, because the real ones do. Ground Plaza, Flicker Plaza, Air
 CELESTIAL, Air Pure and Air Spectral count down from 1000 until the last target falls, and what is left is the

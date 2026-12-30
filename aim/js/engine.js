@@ -115,7 +115,8 @@ export class Engine {
       const m = this.pool[i], T = sim.targets[i], u = m.material.uniforms;
       m.visible = T.alive;
       if (!T.alive) continue;
-      m.position.set(T.x, T.y, T.z); m.scale.setScalar(T.r); m.lookAt(0, 0, 0);
+      m.geometry = orbGeometry(T.tall); m.position.set(T.x, T.y, T.z); m.scale.setScalar(T.r);
+      if (T.tall > 1) m.rotation.set(0, 0, 0); else m.lookAt(0, 0, 0); // capsules stand up straight
       const recent = T.lastHit >= 0 && sim.t - T.lastHit < 0.05;
       u.uHit.value = held && recent ? 0.55 : Math.max(0, 1 - T.age / 0.07) * 0.5;
       u.uHurt.value = held && T.maxHp > 0 && sim.spec.mode === 'switch' ? 1 - T.hp / T.maxHp : 0;

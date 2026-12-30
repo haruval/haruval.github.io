@@ -1,9 +1,16 @@
-// The target: a plain orb whose surface is EXACTLY the unit-sphere hitbox.
+// The target: a plain orb, or an upright capsule, whose surface is EXACTLY the hitbox at radius 1.
 import * as THREE from '../vendor/three.min.js';
 
-let geometry;
-/** 1.004 cancels the inset of the facets, so the drawn silhouette averages out to the true radius. */
-export const orbGeometry = () => (geometry ||= new THREE.IcosahedronGeometry(1.004, 3));
+const shapes = {};
+/** 1.004 cancels the inset of the facets, so the drawn silhouette averages out to the true radius. `tall` is height over width. */
+export function orbGeometry(tall = 1) {
+  if (shapes[tall]) return shapes[tall];
+  if (tall <= 1) return (shapes[tall] = new THREE.IcosahedronGeometry(1.004, 3));
+  // a ball pulled apart at the waist. An odd number of rows leaves no vertex on the equator, so the sides come out straight
+  const g = new THREE.SphereGeometry(1.004, 24, 17), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + Math.sign(p.getY(i)) * (tall - 1));
+  return (shapes[tall] = g);
+}
 
 function orbMaterial() {
   return new THREE.ShaderMaterial({
